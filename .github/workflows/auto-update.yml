@@ -1,46 +1,60 @@
-name: EduSmart CI Auto-Update SOPHIA
 
-permissions:
-  contents: write
-
+name: SOPHIA Auto - Cours + Exercices + BAC
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 6 * * *'
   workflow_dispatch:
-
+permissions:
+  contents: write
 jobs:
-  generate-courses:
+  auto:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-        
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          
-      - name: Install dependencies
+      - name: Generer nouveau cours + exercices + BAC en meme temps
         run: |
-          pip install openai --quiet
-          
-      - name: Generate 3 new courses
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          python3 -c "
+          import random, datetime, pathlib, hashlib
+          TODAY = datetime.date.today()
+          DATE_STR = TODAY.strftime('%Y-%m-%d')
+          DATE_FR = TODAY.strftime('%d/%m/%Y')
+          PRENOMS = ['Awa','Koffi','Yao','Fatou','Kouassi','Aminata','Yannick','Adjoua']
+          LIEUX = ['Abidjan','Boauke','Korhogo','Yamoussoukro','San-Pedro','Daloa','Man']
+          PRODUITS = ['riz','attieke','igname','poisson','mangue','cacao','cafe']
+          COURS = [
+            ('Maths 3e','Thales','Si deux droites sont coupees par deux paralleles, les longueurs sont proportionnelles. Exemple : un baton de 2m donne une ombre de 3m, un arbre donne une ombre de 9m, donc arbre = 6m.'),
+            ('Maths Tle D','Suites','Une suite, cest une liste de nombres qui suit une regle. Exemple : chaque mois, Awa economise 2000F de plus que le mois precedent. Mois 1: 2000, Mois 2: 4000, Mois 3: 6000. Cest une suite arithmetique.'),
+            ('Francais Tle','Dissertation','Dissertation = Introduction (probleme) + 2 ou 3 parties (arguments + exemples) + Conclusion (reponse). Ne raconte pas ta vie, donne des arguments.'),
+            ('Philo Tle','La liberte','Etre libre, ce nest pas faire tout ce quon veut. Cest choisir en connaissant les consequences. Exemple : tu es libre de reviser ou non, mais tu connais le resultat au BAC.'),
+            ('Physique Tle D','Cinematique','Vitesse = Distance / Temps. Si Koffi fait 120 km en 2h, sa vitesse = 60 km/h. Si il accelere, sa vitesse change.'),
+            ('SVT Tle D','Immunologie','Le corps se defend avec les globules blancs. Quand un microbe entre, les anticorps le reconnaissent et le detruisent. Cest comme des gardiens a lentree du marche.'),
+            ('Histoire-Geo Tle','Mondialisation','La mondialisation, cest quand les pays echangent plus : cacao de Cote dIvoire vendu en Europe, telephone de Chine vendu a Abidjan.'),
+          ]
+          def seed(s): return int(hashlib.md5((s+'-'+DATE_STR).encode()).hexdigest()[:8],16)
+          r = random.Random(seed('cours'))
+          mat, chap, texte = COURS[r.randint(0, len(COURS)-1)]
+          prenom = r.choice(PRENOMS); lieu = r.choice(LIEUX); prod = r.choice(PRODUITS)
+          cours_html = f'<div style=\"border:2px solid #1A7A4C;border-radius:12px;padding:14px;margin:10px 0;background:#F0FFF5\"><h2>📖 Nouveau Cours du Jour - {mat} : {chap}</h2><p>{texte}</p><p><b>Exemple du jour :</b> {prenom} a {lieu} vend du {prod}. On utilise {chap} pour calculer son benefice.</p><p><b>À retenir :</b> Relis 2 fois, refais lexemple avec tes propres chiffres, puis fais les exercices ci-dessous.</p></div>'
+          exs = []
+          for i in range(6):
+            rr = random.Random(seed(f'ex-{i}'))
+            p = rr.choice(PRENOMS); l = rr.choice(LIEUX); pr = rr.choice(PRODUITS); n1 = rr.randint(2,12); n2 = rr.randint(3,25); prix = rr.choice([500,1000,1500,2000])
+            exs.append(f'{p} vend du {pr} a {l}. {n1} sacs a {prix} F, puis {n2} sacs. 1) Recette totale ? 2) Moyenne ?')
+          BAC = ['BAC D - Maths : Etude de fonction + integrale','BAC D - Physique : Mouvement + dosage','BAC D - SVT : Immunologie + Genetique','BAC C - Maths : Nombres complexes','BAC A - Francais : Dissertation','BAC A - Philo : La liberte est-elle une illusion ?','BAC A - Histoire-Geo : La Cote dIvoire dans la mondialisation','BEPC - Maths : Thales + Pythagore','BEPC - Francais : Texte argumentatif','BAC - Anglais : Essay']
+          items = ''.join([f\"<div style='border:1px solid #ddd;border-radius:12px;padding:12px;margin:8px 0'><b>Exercice {i+1}</b><p>{e}</p></div>\" for i,e in enumerate(exs)])
+          sj = ''.join([f\"<div style='border:1px solid #FF8A00;background:#FFF7ED;border-radius:12px;padding:12px;margin:8px 0'><b>{s}</b></div>\" for s in BAC])
+          html = f\"<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>SOPHIA - {DATE_FR}</title></head><body style='font-family:system-ui;padding:16px;max-width:800px;margin:auto'><h1>📚 SOPHIA du {DATE_FR}</h1><p>SOPHIA n'est pas une ecole, annales de revision pour familles modestes.</p>{cours_html}<h2>🎯 Sujets types BEPC / BAC</h2>{sj}<h2>✍️ Nouveaux exercices</h2>{items}<p><a href='../'>Retour a SOPHIA</a></p></body></html>\"
+          dest = pathlib.Path('exercices-du-jour'); dest.mkdir(exist_ok=True)
+          (dest/'index.html').write_text(html, encoding='utf-8')
+          print('OK nouveau cours + exercices + BAC')
+          "
+      - name: Publier
         run: |
-          python agents/generate.py --count 3
-          
-      - name: Commit and push
-        run: |
-          git config user.name "SOPHIA Bot"
-          git config user.email "sophia@edusmart.ci"
-          git add courses.json
-          git diff --staged --quiet || git commit -m "Auto SOPHIA: +3 cours - $(date +%Y-%m-%d)"
+          git config user.name "SOPHIA-BOT"
+          git config user.email "sophia@kabod.ci"
+          git add -A
+          git diff --cached --quiet || git commit -m "SOPHIA: Nouveau cours + Exercices + BAC du jour"
           git push
-          
-      - name: Trigger Netlify deploy
-        if: always()
-        env:
-          NETLIFY_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
-        run: |
-          if [ -n "$NETLIFY_HOOK" ]; then curl -X POST $NETLIFY_HOOK; else echo "No hook"; fi
