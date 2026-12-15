@@ -804,7 +804,7 @@ function sophiaObtenirCode(){
   var utilises = [];
   try{ utilises = JSON.parse(localStorage.getItem("sophia_tx_utilises") || "[]"); }catch(e){ utilises = []; }
   if(utilises.indexOf(tx) !== -1){
-    alert("Ce numéro Wave a déjà été utilisé.\nSi tu as vraiment payé 2 fois, contacte-nous sur 【entity-WhatsApp¦canonical_name=WhatsApp】.");
+    alert("Ce numéro Wave a déjà été utilisé.\nSi tu as vraiment payé 2 fois, contacte-nous sur WhatsApp.");
     return;
   }
   var lettres = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
