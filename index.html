@@ -782,4 +782,47 @@ function closeLegal(){ const m=document.getElementById('legalModal'); if(m) m.cl
 const F=s=>s.replace(/\^\(([^)]*)\)/g,'<sup>$1</sup>').replace(/\^(\w)/g,'<sup>$1</sup>');
 setTimeout(()=>{const cd=document.getElementById('cd'); if(cd) cd.value='';}, 100);
 draw();
-</script></body></html>
+</script><!-- SOPHIA - PAYER VITE AVEC WAVE - CODE IMMEDIAT - Début -->
+<div id="sophia-wave-vite" style="position:fixed;bottom:12px;left:12px;right:12px;z-index:9999;background:white;border:2px solid #1DC2FF;border-radius:16px;padding:12px;box-shadow:0 4px 20px rgba(0,0,0,0.2);font-family:system-ui;">
+  <div style="text-align:center;font-weight:bold;font-size:15px;">Payer vite avec Wave ⚡</div>
+  <div style="text-align:center;font-size:12px;color:#555;margin:4px 0;">1. Paie sur Wave &nbsp; 2. Colle ton numéro &nbsp; 3. Ton code apparaît tout de suite</div>
+  <a href="https://pay.wave.com/m/M_ci_9sBUNcq1HEnG/c/ci/" target="_blank" style="display:block;text-align:center;background:#1DC2FF;color:white;padding:12px;border-radius:10px;font-weight:bold;text-decoration:none;margin:6px 0;">1️⃣ PAYER SUR WAVE</a>
+  <button onclick="sophiaObtenirCode()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#1A7A4C;color:white;font-weight:bold;cursor:pointer;">2️⃣ J'AI DÉJÀ PAYÉ → OBTENIR MON CODE</button>
+  <div id="sophia-code-affiche" style="display:none;text-align:center;margin-top:8px;background:#FFF7ED;border:1px dashed #FF8A00;border-radius:10px;padding:10px;">
+    <div style="font-size:12px;">Voici ton code, copie-le bien :</div>
+    <div id="sophia-code-valeur" style="font-size:28px;font-weight:bold;letter-spacing:2px;">CI-XXXX</div>
+    <div id="sophia-code-tx" style="font-size:11px;color:#666;"></div>
+    <div style="font-size:12px;margin-top:4px;">Maintenant tape ton prénom + ce code en haut pour entrer.</div>
+  </div>
+</div>
+<script>
+function sophiaObtenirCode(){
+  var tx = prompt("Colle ton numéro de transaction Wave :\nExemple : WAVE-8K2J9P\nTu le trouves dans ton appli Wave après paiement.");
+  if(!tx) return;
+  tx = tx.trim().toUpperCase();
+  if(tx.length < 5){ alert("Numéro trop court. Vérifie dans ton Wave."); return; }
+  var utilises = [];
+  try{ utilises = JSON.parse(localStorage.getItem("sophia_tx_utilises") || "[]"); }catch(e){ utilises = []; }
+  if(utilises.indexOf(tx) !== -1){
+    alert("Ce numéro Wave a déjà été utilisé.\nSi tu as vraiment payé 2 fois, contacte-nous sur 【entity-WhatsApp¦canonical_name=WhatsApp】.");
+    return;
+  }
+  var lettres = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  var code = "CI-";
+  for(var i=0;i<4;i++){ code += lettres[Math.floor(Math.random()*lettres.length)]; }
+  utilises.push(tx);
+  localStorage.setItem("sophia_tx_utilises", JSON.stringify(utilises));
+  localStorage.setItem("sophia_dernier_code", code + " | " + tx);
+  document.getElementById("sophia-code-affiche").style.display = "block";
+  document.getElementById("sophia-code-valeur").textContent = code;
+  document.getElementById("sophia-code-tx").textContent = "Transaction : " + tx;
+  // On remplit le champ code tout seul si il existe
+  var inputs = document.querySelectorAll("input");
+  for(var j=0;j<inputs.length;j++){
+    var ph = (inputs[j].placeholder || "").toLowerCase();
+    if(ph.indexOf("code") !== -1){ inputs[j].value = code; }
+  }
+  alert("🎉 Voici ton code : " + code + "\n\nCopie-le bien !");
+}
+</script>
+<!-- SOPHIA - PAYER VITE AVEC WAVE - CODE IMMEDIAT - Fin --></body></html>
