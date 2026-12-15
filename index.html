@@ -12,7 +12,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a2a;--card:#1c2a44;--tx:#e8efff;--mu:#9aa3b5;--pr:#5fa8ff;--pl:#2a3d66;--ok:#4ade80;--ko:#f87171;--bd:#2d3d5e}}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-.w{max-width:720px;margin:0 auto;padding:16px}
+.w{max-width:720px;margin:0 auto;padding:16px 16px 90px}
 h1{font-size:1.35rem;margin:4px 0 12px}h2{font-size:1.15rem;margin:0 0 8px}h3{font-size:1rem;margin:14px 0 6px}
 .seg{display:flex;gap:8px;margin-bottom:12px}
 .seg button,.tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
@@ -46,7 +46,7 @@ h2{color:#1a4a7a}
 
 
 /* Pseudonyme */
-.pseudo-modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(26,42,74,.85);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.pseudo-modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(26,42,74,.85);display:flex;align-items:flex-end;padding:12px 12px 80px;box-sizing:border-box;
 .pseudo-box{background:#fff;border-radius:16px;padding:20px;max-width:360px;width:100%;box-shadow:0 8px 24px rgba(0,0,0,.2);text-align:center}
 .pseudo-box h2{margin:0 0 8px;color:#1a2a4a}
 .pseudo-box input{width:100%;padding:12px;border:1px solid #c9d9f0;border-radius:10px;font-size:1rem;margin:12px 0}
