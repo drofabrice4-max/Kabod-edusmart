@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GESTION ÉCOLE PRIVÉE</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --primary:#1e3a8a; --primary-2:#2563eb; --primary-light:#dbeafe;
+  --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b;
+  --border:#e2e8f0; --success:#16a34a; --danger:#dc2626; --warning:#f59e0b;
+  --sidebar:#0f172a; --sidebar-text:#cbd5e1; --sidebar-active:#2563eb;
+  --radius:10px; --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+}
+[data-theme="dark"]{
+  --bg:#0f172a; --card:#1e293b; --text:#f1f5f9; --muted:#94a3b8;
+  --border:#334155; --primary-light:#1e3a8a33; --sidebar:#020617;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+button{cursor:pointer;font-family:inherit}
+input,select,textarea{font-family:inherit}
+.app{display:none;min-height:100vh}
+.app.active{display:flex}
+
+/* LOGIN */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;
+  background:linear-gradient(135deg,#1e3a8a,#2563eb)}
+.login-card{background:var(--card);padding:40px;border-radius:16px;width:380px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.login-card h1{font-size:22px;color:var(--primary);text-align:center;margin-bottom:6px}
+.login-card p{text-align:center;color:var(--muted);font-size:13px;margin-bottom:24px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.form-group input,.form-group select,.form-group textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;
+  background:var(--card);color:var(--text);font-size:14px;outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--primary-2)}
+.btn{padding:10px 18px;border:none;border-radius:8px;font-weight:600;font-size:14px;
+  display:inline-flex;align-items:center;gap:8px;transition:.15s}
+.btn:hover{opacity:.9}
+.btn-primary{background:var(--primary-2);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-warning{background:var(--warning);color:#fff}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-block{width:100%;justify-content:center}
+
+/* LAYOUT */
+.sidebar{width:250px;background:var(--sidebar);color:var(--sidebar-text);display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;z-index:100;transition:transform .25s}
+.sidebar .brand{padding:20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #1e293b}
+.sidebar .brand .logo{width:40px;height:40px;background:var(--primary-2);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:18px}
+.sidebar .brand h2{font-size:15px;color:#fff;line-height:1.2}
+.sidebar .brand small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.nav{flex:1;overflow-y:auto;padding:12px 0}
+.nav a{display:flex;align-items:center;gap:12px;padding:11px 20px;color:var(--sidebar-text);
+  text-decoration:none;font-size:14px;transition:.15s;border-left:3px solid transparent;cursor:pointer}
+.nav a:hover{background:#1e293b;color:#fff}
+.nav a.active{background:#1e293b;color:#fff;border-left-color:var(--primary-2)}
+.nav a svg{width:18px;height:18px;flex-shrink:0}
+.nav .nav-title{padding:14px 20px 6px;font-size:10px;text-transform:uppercase;color:#475569;letter-spacing:1px;font-weight:700}
+
+.main{margin-left:250px;flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:64px;background:var(--card);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:50}
+.topbar h1{font-size:18px;font-weight:700}
+.topbar .actions{display:flex;align-items:center;gap:12px}
+.icon-btn{width:38px;height:38px;border-radius:8px;border:1px solid var(--border);background:var(--card);
+  display:flex;align-items:center;justify-content:center;color:var(--text)}
+.icon-btn:hover{background:var(--primary-light)}
+.user-chip{display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:8px;
+  border:1px solid var(--border);background:var(--card);cursor:pointer}
+.user-chip .avatar{width:30px;height:30px;border-radius:50%;background:var(--primary-2);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.user-chip .info small{display:block;font-size:11px;color:var(--muted);line-height:1}
+
+.content{padding:24px;flex:1;overflow-y:auto}
+.page{display:none}
+.page.active{display:block}
+
+/* CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.stat-card .stat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.stat-card .stat-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff}
+.stat-card .stat-value{font-size:26px;font-weight:800}
+.stat-card .stat-label{font-size:13px;color:var(--muted);margin-top:2px}
+.stat-card .stat-value.warn{color:var(--warning)}
+.stat-card .stat-value.danger{color:var(--danger)}
+.stat-card .stat-value.success{color:var(--success)}
+
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:24px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.chart-card h3{font-size:14px;margin-bottom:12px;color:var(--text)}
+.chart-card canvas{max-height:220px}
+
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.panel-head h2{font-size:15px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* TABLES */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:11px 14px;background:var(--bg);color:var(--muted);font-weight:700;font-size:11px;
+  text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:hover{background:var(--bg)}
+tbody tr:last-child td{border-bottom:none}
+.empty{padding:40px;text-align:center;color:var(--muted);font-size:14px}
+
+.search-input{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);
+  color:var(--text);font-size:13px;min-width:200px;outline:none}
+.search-input:focus{border-color:var(--primary-2)}
+.pagination{display:flex;gap:6px;padding:14px;justify-content:center;align-items:center;flex-wrap:wrap}
+.pagination button{padding:6px 12px;border:1px solid var(--border);background:var(--card);color:var(--text);
+  border-radius:6px;font-size:13px}
+.pagination button.active{background:var(--primary-2);color:#fff;border-color:var(--primary-2)}
+
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-success{background:#dcfce7;color:#166534}
+.badge-danger{background:#fee2e2;color:#991b1b}
+.badge-warning{background:#fef3c7;color:#92400e}
+.badge-info{background:#dbeafe;color:#1e40af}
+[data-theme="dark"] .badge-success{background:#16653433;color:#4ade80}
+[data-theme="dark"] .badge-danger{background:#991b1b33;color:#f87171}
+[data-theme="dark"] .badge-warning{background:#92400e33;color:#fbbf24}
+[data-theme="dark"] .badge-info{background:#1e40af33;color:#60a5fa}
+
+.row-actions{display:flex;gap:6px}
+.mini-btn{width:30px;height:30px;border-radius:6px;border:1px solid var(--border);background:var(--card);
+  display:inline-flex;align-items:center;justify-content:center;color:var(--text)}
+.mini-btn:hover{background:var(--primary-light)}
+.mini-btn.danger:hover{background:#fee2e2;color:var(--danger)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;
+  align-items:flex-start;justify-content:center;z-index:200;padding:40px 16px;overflow-y:auto}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:14px;width:100%;max-width:640px;box-shadow:0 24px 60px rgba(0,0,0,.3);animation:slideIn .2s ease}
+.modal.wide{max-width:920px}
+@keyframes slideIn{from{transform:translateY(-10px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-size:16px}
+.modal-body{padding:22px;max-height:70vh;overflow-y:auto}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1/-1}
+
+/* TOAST */
+.toast-wrap{position:fixed;top:20px;right:20px;z-index:300;display:flex;flex-direction:column;gap:10px}
+.toast{background:var(--card);border-left:4px solid var(--primary-2);padding:14px 18px;border-radius:8px;
+  box-shadow:0 10px 30px rgba(0,0,0,.2);min-width:260px;animation:slideIn .2s;font-size:13px}
+.toast.success{border-left-color:var(--success)}
+.toast.error{border-left-color:var(--danger)}
+.toast.warning{border-left-color:var(--warning)}
+
+/* TABS */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:18px;overflow-x:auto}
+.tabs button{padding:10px 16px;border:none;background:transparent;color:var(--muted);font-weight:600;
+  font-size:13px;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.active{color:var(--primary-2);border-bottom-color:var(--primary-2)}
+
+/* BULLETIN */
+.bulletin{background:#fff;color:#000;padding:30px;border-radius:8px;max-width:800px;margin:0 auto 20px;font-size:13px}
+.bulletin .b-head{text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:12px;margin-bottom:14px}
+.bulletin .b-head h2{color:#1e3a8a;font-size:20px;margin-bottom:4px}
+.bulletin .b-head p{font-size:12px;color:#475569}
+.bulletin .b-info{display:flex;justify-content:space-between;font-size:12px;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.bulletin table{font-size:12px;margin-bottom:14px}
+.bulletin th{background:#1e3a8a;color:#fff;padding:6px 8px}
+.bulletin td{padding:5px 8px;border:1px solid #cbd5e1}
+.bulletin .b-summary{display:flex;gap:16px;font-size:12px;margin-bottom:12px;flex-wrap:wrap}
+.bulletin .b-summary div{background:#f1f5f9;padding:6px 12px;border-radius:6px}
+.bulletin .b-sign{margin-top:24px;display:flex;justify-content:space-between;font-size:12px}
+
+/* ZONE DANGER */
+.danger-zone{border:2px solid var(--danger);border-radius:var(--radius);padding:20px;background:#fee2e2}
+[data-theme="dark"] .danger-zone{background:#7f1d1d33}
+.danger-zone h3{color:var(--danger);margin-bottom:8px;font-size:15px}
+.danger-zone p{color:var(--text);font-size:13px;margin-bottom:14px;opacity:.85}
+
+/* LIENS PARAM */
+.link-card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--border);
+  border-radius:8px;background:var(--bg);text-decoration:none;color:var(--text);transition:.15s;margin-bottom:10px}
+.link-card:hover{background:var(--primary-light);border-color:var(--primary-2)}
+
+/* RESPONSIVE */
+.hamburger{display:none}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .hamburger{display:flex}
+  .form-grid{grid-template-columns:1fr}
+}
+@media print{
+  .sidebar,.topbar,.toolbar,.no-print{display:none!important}
+  .main{margin-left:0}
+  .content{padding:0}
+  .modal-overlay{position:static;display:block!important;background:none;padding:0}
+  .modal{box-shadow:none;max-width:100%}
+  .modal-head,.modal-foot{display:none}
+  .modal-body{max-height:none;overflow:visible;padding:0}
+  .bulletin{border:none;page-break-after:always;margin-bottom:0}
+  .bulletin:last-child{page-break-after:auto}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1>GESTION ÉCOLE PRIVÉE</h1>
+    <p>Système de gestion scolaire professionnel</p>
+    <form id="login-form">
+      <div class="form-group">
+        <label>Nom d'utilisateur</label>
+        <input type="text" id="login-user" placeholder="admin" required autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>Mot de passe</label>
+        <input type="password" id="login-pass" placeholder="••••••" required autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Se connecter</button>
+    </form>
+    <p style="margin-top:16px;font-size:11px;text-align:center;color:var(--muted)">
+      Premier lancement : compte <strong>admin</strong> / <strong>admin123</strong>
+    </p>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GE</div>
+      <div><h2>GESTION ÉCOLE</h2><small>Privée</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="icon-btn hamburger" id="hamburger">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <h1 id="page-title">Tableau de bord</h1>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="theme-toggle" title="Mode sombre">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <div class="user-chip" id="user-chip">
+          <div class="avatar" id="user-avatar">A</div>
+          <div class="info"><span id="user-name">Admin</span><small id="user-role">Administrateur</small></div>
+        </div>
+        <button class="icon-btn" id="logout-btn" title="Déconnexion">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ============================================================
+   GESTION ÉCOLE PRIVÉE — Version épurée (sans données de démo)
+   ============================================================ */
+
+/* ---------- UTILITAIRES ---------- */
+const $ = (s, ctx=document) => ctx.querySelector(s);
+const $$ = (s, ctx=document) => [...ctx.querySelectorAll(s)];
+const uid = (p='') => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const fmt = n => new Intl.NumberFormat('fr-FR').format(n||0);
+const money = n => fmt(n) + ' ' + (Store.data.settings.currency || 'FCFA');
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- DATES FORMAT JJ/MM/AAAA ---------- */
+function todayISO(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+// Convertit ISO (AAAA-MM-JJ) → JJ/MM/AAAA pour affichage
+function toFR(iso){
+  if(!iso) return '';
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(!m) return iso;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+// Convertit JJ/MM/AAAA → ISO pour stockage
+function toISO(fr){
+  if(!fr) return '';
+  const m = String(fr).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if(!m) return fr;
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+// Valide format JJ/MM/AAAA
+function isDateFR(s){
+  if(!/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return false;
+  const [d,mo,y] = s.split('/').map(Number);
+  if(mo<1||mo>12||d<1||d>31||y<1900||y>2200) return false;
+  const dt = new Date(y, mo-1, d);
+  return dt.getFullYear()===y && dt.getMonth()===mo-1 && dt.getDate()===d;
+}
+// Champ date au format FR (texte) avec valeur ISO
+function dateInputFR(id, isoValue=''){
+  return `<input type="text" id="${id}" value="${toFR(isoValue)}" placeholder="JJ/MM/AAAA" maxlength="10"
+    pattern="\\d{2}/\\d{2}/\\d{4}" title="Format: JJ/MM/AAAA" class="date-fr"
+    oninput="this.value=this.value.replace(/[^0-9\\/]/g,'').slice(0,10)">`;
+}
+// Lit la valeur date ISO depuis un champ FR (avec validation + toast si invalide)
+function readDateFR(id, optional=false){
+  const el = document.getElementById(id);
+  if(!el) return '';
+  const v = el.value.trim();
+  if(!v && optional) return '';
+  if(!v){ toast('Date requise','error'); el.focus(); return null; }
+  if(!isDateFR(v)){ toast('Date invalide — format JJ/MM/AAAA','error'); el.focus(); return null; }
+  return toISO(v);
+}
+
+function toast(msg, type='success'){
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  $('#toast-wrap').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+/* ---------- STORE (localStorage) ---------- */
+const Store = {
+  KEY: 'GEP_DATA_V2',
+  data: null,
+  defaults(){
+    return {
+      meta:{ version:2, initialized:false },
+      settings:{
+        name:'', logo:'', address:'', phone:'', email:'', director:'',
+        currency:'', customCurrencies:[],
+        gradeScale:20,
+        periods:['Trimestre 1','Trimestre 2','Trimestre 3'],
+        activeYear:''
+      },
+      users:[
+        {id:uid('u_'),username:'admin',password:'admin123',name:'Administrateur',role:'admin'}
+      ],
+      levels:[],
+      classes:[],
+      subjects:[],
+      students:[],
+      teachers:[],
+      grades:[],
+      absences:[],
+      payments:[],
+      fees:[],
+      schedules:[],
+      activities:[]
+    };
+  },
+  load(){
+    try{
+      const raw = localStorage.getItem(this.KEY);
+      this.data = raw ? JSON.parse(raw) : this.defaults();
+    }catch(e){ this.data = this.defaults(); }
+    return this.data;
+  },
+  save(){
+    try{ localStorage.setItem(this.KEY, JSON.stringify(this.data)); }
+    catch(e){ toast('Erreur de sauvegarde','error'); }
+  },
+  log(activity){
+    this.data.activities.unshift({id:uid('ac_'), text:activity, date:new Date().toISOString()});
+    if(this.data.activities.length>100) this.data.activities.length=100;
+  },
+  export(){
+    return JSON.stringify(this.data, null, 2);
+  },
+  import(json){
+    const d = JSON.parse(json);
+    if(!d || typeof d !== 'object' || !d.settings) throw new Error('Fichier invalide');
+    this.data = d;
+    this.save();
+  },
+  clearAll(){
+    localStorage.removeItem(this.KEY);
+    this.data = this.defaults();
+    this.save();
+  }
+};
+
+/* ---------- AUTH & PERMISSIONS ---------- */
+const Auth = {
+  current:null,
+  login(username,password){
+    const u = Store.data.users.find(x=>x.username===username && x.password===password);
+    if(!u) return false;
+    this.current = u;
+    sessionStorage.setItem('GEP_SESSION', u.id);
+    return true;
+  },
+  logout(){ this.current=null; sessionStorage.removeItem('GEP_SESSION'); },
+  restore(){
+    const id = sessionStorage.getItem('GEP_SESSION');
+    if(id) this.current = Store.data.users.find(u=>u.id===id) || null;
+    return !!this.current;
+  },
+  can(action){
+    const role = this.current?.role;
+    const perms = {
+      admin:['view','create','edit','delete','print','finance','grades','settings','users'],
+      directeur:['view','create','edit','print','finance','grades','settings'],
+      secretaire:['view','create','edit','print'],
+      comptable:['view','create','edit','print','finance'],
+      enseignant:['view','grades','print']
+    };
+    return (perms[role]||[]).includes(action);
+  }
+};
+
+/* ---------- SERVICES ---------- */
+const Service = {
+  student(id){ return Store.data.students.find(s=>s.id===id); },
+  className(id){ return Store.data.classes.find(c=>c.id===id)?.name || '—'; },
+  classLevel(id){ return Store.data.classes.find(c=>c.id===id)?.level || ''; },
+  subjectName(id){ return Store.data.subjects.find(s=>s.id===id)?.name || '—'; },
+  subjectCoef(id){ return Store.data.subjects.find(s=>s.id===id)?.coefficient || 1; },
+
+  studentAverage(studentId, period='Trimestre 1'){
+    const grades = Store.data.grades.filter(g=>g.studentId===studentId && g.period===period);
+    if(!grades.length) return null;
+    const bySubject = {};
+    grades.forEach(g=>{ (bySubject[g.subjectId] ||= []).push(g.value); });
+    let totalPoints=0, totalCoef=0;
+    Object.entries(bySubject).forEach(([sid,vals])=>{
+      const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+      const coef = this.subjectCoef(sid);
+      totalPoints += avg*coef; totalCoef += coef;
+    });
+    return totalCoef ? +(totalPoints/totalCoef).toFixed(2) : null;
+  },
+
+  classRanking(classId, period='Trimestre 1'){
+    const students = Store.data.students.filter(s=>s.classId===classId && !s.archived);
+    const list = students.map(s=>({student:s, avg:this.studentAverage(s.id,period)}))
+      .filter(x=>x.avg!==null).sort((a,b)=>b.avg-a.avg);
+    return list.map((x,i)=>({...x, rank:i+1}));
+  },
+
+  feesForStudent(studentId){
+    const st = this.student(studentId); if(!st) return [];
+    const level = this.classLevel(st.classId);
+    return Store.data.fees.filter(f=>f.level===level);
+  },
+  totalDue(studentId){ return this.feesForStudent(studentId).reduce((s,f)=>s+f.amount,0); },
+  totalPaid(studentId){ return Store.data.payments.filter(p=>p.studentId===studentId).reduce((s,p)=>s+p.amount,0); },
+  balance(studentId){ return this.totalDue(studentId) - this.totalPaid(studentId); },
+
+  attendanceToday(){
+    const t = todayISO();
+    const abs = Store.data.absences.filter(a=>a.date===t && a.type==='Absence');
+    const totalStudents = Store.data.students.filter(s=>!s.archived).length;
+    return { present: Math.max(0,totalStudents-abs.length), absent: abs.length, total: totalStudents };
+  },
+
+  appreciation(avg){
+    if(avg===null) return '—';
+    if(avg>=16) return 'Excellent';
+    if(avg>=14) return 'Très bien';
+    if(avg>=12) return 'Bien';
+    if(avg>=10) return 'Passable';
+    if(avg>=8) return 'Insuffisant';
+    return 'Très insuffisant';
+  },
+
+  stats(){
+    const students = Store.data.students.filter(s=>!s.archived);
+    const totalPaid = Store.data.payments.reduce((s,p)=>s+p.amount,0);
+    let totalDue = 0;
+    students.forEach(s=>totalDue += this.totalDue(s.id));
+    const currentMonth = todayISO().slice(0,7);
+    return {
+      students: students.length,
+      teachers: Store.data.teachers.length,
+      classes: Store.data.classes.length,
+      paymentsReceived: totalPaid,
+      paymentsPending: Math.max(0, totalDue-totalPaid),
+      newEnrollments: students.filter(s=>s.enrollDate && s.enrollDate.slice(0,7)===currentMonth).length
+    };
+  }
+};
+
+/* ---------- ICONS ---------- */
+const ICONS = {
+  dashboard:'<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
+  students:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  teachers:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  classes:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  subjects:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  grades:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+  absences:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  payments:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  bulletins:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/>',
+  schedule:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  reports:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  edit:'<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
+};
+
+function icon(name, size=18){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||''}</svg>`;
+}
+
+/* ---------- NAVIGATION ---------- */
+const NAV = [
+  { section:'Principal', items:[{id:'dashboard', label:'Tableau de bord', icon:'dashboard'}]},
+  { section:'Scolarité', items:[
+    {id:'students', label:'Élèves', icon:'students'},
+    {id:'teachers', label:'Enseignants', icon:'teachers'},
+    {id:'classes', label:'Classes & Niveaux', icon:'classes'},
+    {id:'subjects', label:'Matières', icon:'subjects'},
+  ]},
+  { section:'Pédagogie', items:[
+    {id:'grades', label:'Notes & Évaluations', icon:'grades'},
+    {id:'absences', label:'Absences & Retards', icon:'absences'},
+    {id:'bulletins', label:'Bulletins', icon:'bulletins'},
+    {id:'schedule', label:'Emploi du temps', icon:'schedule'},
+  ]},
+  { section:'Administration', items:[
+    {id:'payments', label:'Paiements', icon:'payments'},
+    {id:'reports', label:'Rapports', icon:'reports'},
+    {id:'users', label:'Utilisateurs', icon:'users'},
+    {id:'settings', label:'Paramètres', icon:'settings'},
+  ]}
+];
+
+function renderNav(){
+  const nav = $('#nav');
+  nav.innerHTML = NAV.map(sec=>`
+    <div class="nav-title">${sec.section}</div>
+    ${sec.items.map(it=>`<a data-page="${it.id}">${icon(it.icon)}<span>${it.label}</span></a>`).join('')}
+  `).join('');
+  nav.querySelectorAll('a').forEach(a=>{
+    a.addEventListener('click',()=>{
+      Router.go(a.dataset.page);
+      $('#sidebar').classList.remove('open');
+    });
+  });
+}
+
+/* ---------- ROUTER ---------- */
+const Router = {
+  current:'dashboard',
+  go(page){
+    this.current = page;
+    $$('#nav a').forEach(a=>a.classList.toggle('active', a.dataset.page===page));
+    const navItem = NAV.flatMap(s=>s.items).find(i=>i.id===page);
+    $('#page-title').textContent = navItem?.label || 'Tableau de bord';
+    const views = {
+      dashboard: ViewDashboard, students: ViewStudents, teachers: ViewTeachers,
+      classes: ViewClasses, subjects: ViewSubjects, grades: ViewGrades,
+      absences: ViewAbsences, payments: ViewPayments, bulletins: ViewBulletins,
+      schedule: ViewSchedule, reports: ViewReports, users: ViewUsers, settings: ViewSettings
+    };
+    $('#content').innerHTML = '';
+    (views[page]||ViewDashboard)();
+  }
+};
+
+/* ---------- MODAL ---------- */
+const Modal = {
+  open({title, body, size='', onSave, saveLabel='Enregistrer', hideFooter=false}){
+    const ov = document.createElement('div');
+    ov.className='modal-overlay show';
+    ov.innerHTML = `
+      <div class="modal ${size}">
+        <div class="modal-head">
+          <h3>${esc(title)}</h3>
+          <button class="icon-btn" data-close>&times;</button>
+        </div>
+        <div class="modal-body">${body}</div>
+        ${hideFooter?'':`<div class="modal-foot">
+          <button class="btn btn-ghost" data-close>Annuler</button>
+          <button class="btn btn-primary" data-save>${esc(saveLabel)}</button>
+        </div>`}
+      </div>`;
+    document.body.appendChild(ov);
+    const close = ()=>ov.remove();
+    ov.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);
+    ov.addEventListener('click', e=>{ if(e.target===ov) close(); });
+    if(onSave && !hideFooter){
+      ov.querySelector('[data-save]').onclick = ()=>{
+        const result = onSave(ov);
+        if(result!==false) close();
+      };
+    }
+    return {el:ov, close};
+  }
+};
+
+/* ---------- COMPOSANTS ---------- */
+function statCard(iconName, value, label, color, cls=''){
+  return `<div class="stat-card">
+    <div class="stat-top"><div class="stat-icon" style="background:${color}">${icon(iconName,20)}</div></div>
+    <div class="stat-value ${cls}">${value}</div>
+    <div class="stat-label">${label}</div>
+  </div>`;
+}
+
+function dataTable(cols, rows, opts={}){
+  if(!rows.length) return `<div class="empty">${opts.emptyMsg||'Aucune donnée disponible'}</div>`;
+  return `<div class="table-wrap"><table>
+    <thead><tr>${cols.map(c=>`<th>${esc(c.label)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${c.render(r)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function actionButtons(r, opts={}){
+  const {onView, onEdit, onDelete, onCustom=''} = opts;
+  return `<div class="row-actions">
+    ${onView?`<button class="mini-btn" data-view="${r.id}" title="Voir">${icon('eye',14)}</button>`:''}
+    ${onEdit?`<button class="mini-btn" data-edit="${r.id}" title="Modifier">${icon('edit',14)}</button>`:''}
+    ${onCustom}
+    ${onDelete?`<button class="mini-btn danger" data-del="${r.id}" title="Supprimer">${icon('trash',14)}</button>`:''}
+  </div>`;
+}
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+function ViewDashboard(){
+  const s = Service.stats();
+  const att = Service.attendanceToday();
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="stats-grid">
+      ${statCard('students', fmt(s.students), 'Élèves inscrits', '#2563eb')}
+      ${statCard('teachers', fmt(s.teachers), 'Enseignants', '#7c3aed')}
+      ${statCard('classes', fmt(s.classes), 'Classes', '#0891b2')}
+      ${statCard('students', fmt(att.present), 'Présents aujourd\'hui', '#16a34a', 'success')}
+      ${statCard('absences', fmt(att.absent), 'Absents aujourd\'hui', '#dc2626', 'danger')}
+      ${statCard('payments', money(s.paymentsReceived), 'Paiements reçus', '#059669', 'success')}
+      ${statCard('payments', money(s.paymentsPending), 'Impayés', '#f59e0b', 'warn')}
+      ${statCard('students', fmt(s.newEnrollments), 'Nouvelles inscriptions', '#2563eb')}
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card"><h3>Répartition des élèves par classe</h3><canvas id="chart-classes"></canvas></div>
+      <div class="chart-card"><h3>Présence / Absence (aujourd'hui)</h3><canvas id="chart-attendance"></canvas></div>
+      <div class="chart-card"><h3>Paiements par mode</h3><canvas id="chart-payments"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Dernières activités</h2></div>
+      <div style="padding:0">
+        ${Store.data.activities.length? `<div class="table-wrap"><table><tbody>
+          ${Store.data.activities.slice(0,10).map(a=>`<tr>
+            <td style="width:40px;color:var(--muted)">${icon('schedule',16)}</td>
+            <td>${esc(a.text)}</td>
+            <td style="text-align:right;color:var(--muted);white-space:nowrap">${new Date(a.date).toLocaleString('fr-FR')}</td>
+          </tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">Aucune activité</div>'}
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><h2>Alertes — élèves avec impayés</h2></div>
+      ${renderImpayes()}
+    </div>
+  `;
+
+  const classCounts = Store.data.classes.map(cl=>({
+    name: cl.name,
+    count: Store.data.students.filter(s=>s.classId===cl.id && !s.archived).length
+  }));
+  if(classCounts.length){
+    new Chart($('#chart-classes'), {
+      type:'bar', data:{ labels: classCounts.map(c=>c.name),
+        datasets:[{ label:'Élèves', data:classCounts.map(c=>c.count), backgroundColor:'#2563eb', borderRadius:6 }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+        scales:{ y:{ beginAtZero:true, ticks:{precision:0} } } }
+    });
+  } else {
+    $('#chart-classes').parentElement.innerHTML = '<h3>Répartition des élèves par classe</h3><div class="empty">Aucune classe</div>';
+  }
+
+  new Chart($('#chart-attendance'), {
+    type:'doughnut', data:{ labels:['Présents','Absents'],
+      datasets:[{ data:[att.present, att.absent], backgroundColor:['#16a34a','#dc2626'] }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}} }
+  });
+
+  const payByMethod = {};
+  Store.data.payments.forEach(p=>payByMethod[p.method]=(payByMethod[p.method]||0)+p.amount);
+  if(Object.keys(payByMethod).length){
+    new Chart($('#chart-payments'), {
+      type:'pie', data:{ labels:Object.keys(payByMethod),
+        datasets:[{ data:Object.values(payByMethod), backgroundColor:['#2563eb','#0891b2','#7c3aed','#f59e0b','#16a34a'] }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}} }
+    });
+  } else {
+    $('#chart-payments').parentElement.innerHTML = '<h3>Paiements par mode</h3><div class="empty">Aucun paiement</div>';
+  }
+}
+
+function renderImpayes(){
+  const rows = Store.data.students.filter(s=>!s.archived)
+    .map(s=>({s, bal:Service.balance(s.id)}))
+    .filter(x=>x.bal>0)
+    .sort((a,b)=>b.bal-a.bal).slice(0,10);
+  if(!rows.length) return '<div class="empty">Aucun impayé</div>';
+  return `<div class="table-wrap"><table><thead><tr>
+    <th>Matricule</th><th>Élève</th><th>Classe</th><th>Solde dû</th>
+  </tr></thead><tbody>
+    ${rows.map(r=>`<tr>
+      <td>${esc(r.s.matricule)}</td>
+      <td>${esc(r.s.firstName)} ${esc(r.s.lastName)}</td>
+      <td>${esc(Service.className(r.s.classId))}</td>
+      <td><span class="badge badge-warning">${money(r.bal)}</span></td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+/* ============================================================
+   STUDENTS
+   ============================================================ */
+function ViewStudents(){
+  let page = 1, perPage = 8, search='', filterClass='';
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Gestion des élèves</h2>
+        <div class="toolbar">
+          <input class="search-input" id="s-search" placeholder="Rechercher nom, prénom, matricule...">
+          <select class="search-input" id="s-class"><option value="">Toutes les classes</option>
+            ${Store.data.classes.map(cl=>`<option value="${cl.id}">${esc(cl.name)}</option>`).join('')}
+          </select>
+          <button class="btn btn-ghost" id="s-export">Exporter Excel</button>
+          ${Auth.can('create')?'<button class="btn btn-primary" id="s-add">+ Nouvel élève</button>':''}
+        </div>
+      </div>
+      <div id="s-table"></div>
+      <div class="pagination" id="s-pag"></div>
+    </div>
+  `;
+
+  const render = ()=>{
+    let list = Store.data.students.filter(s=>!s.archived);
+    if(search){
+      const q = search.toLowerCase();
+      list = list.filter(s=>
+        s.firstName.toLowerCase().includes(q) ||
+        s.lastName.toLowerCase().includes(q) ||
+        s.matricule.toLowerCase().includes(q));
+    }
+    if(filterClass) list = list.filter(s=>s.classId===filterClass);
+    const total = list.length;
+    const pages = Math.max(1, Math.ceil(total/perPage));
+    if(page>pages) page = pages;
+    const slice = list.slice((page-1)*perPage, page*perPage);
+
+    $('#s-table').innerHTML = dataTable([
+      {label:'Matricule', render:r=>`<strong>${esc(r.matricule)}</strong>`},
+      {label:'Élève', render:r=>`${esc(r.firstName)} ${esc(r.lastName)}`},
+      {label:'Sexe', render:r=>r.gender==='M'?'Masculin':(r.gender==='F'?'Féminin':'—')},
+      {label:'Naissance', render:r=>toFR(r.birthDate)||'—'},
+      {label:'Classe', render:r=>`<span class="badge badge-info">${esc(Service.className(r.classId))}</span>`},
+      {label:'Parent', render:r=>esc(r.parentName||'—')},
+      {label:'Téléphone', render:r=>esc(r.phone||'—')},
+      {label:'Actions', render:r=>actionButtons(r, {
+        onView: Auth.can('view'), onEdit: Auth.can('edit'), onDelete: Auth.can('delete')
+      })}
+    ], slice, {emptyMsg:'Aucun élève — cliquez sur "+ Nouvel élève" pour commencer'});
+
+    $('#s-pag').innerHTML = pages>1 ? Array.from({length:pages},(_,i)=>
+      `<button class="${i+1===page?'active':''}" data-page="${i+1}">${i+1}</button>`).join('') : '';
+
+    $$('#s-pag button').forEach(b=>b.onclick=()=>{page=+b.dataset.page; render();});
+    $$('#s-table [data-view]').forEach(b=>b.onclick=()=>viewStudent(b.dataset.view));
+    $$('#s-table [data-edit]').forEach(b=>b.onclick=()=>editStudent(b.dataset.edit));
+    $$('#s-table [data-del]').forEach(b=>b.onclick=()=>{
+      if(confirm('Supprimer cet élève ?'))
+        { Store.data.students = Store.data.students.filter(s=>s.id!==b.dataset.del);
+          Store.log('Élève supprimé'); Store.save(); toast('Élève supprimé'); render(); }
+    });
+  };
+
+  $('#s-search').oninput = e=>{search=e.target.value; page=1; render();};
+  $('#s-class').onchange = e=>{filterClass=e.target.value; page=1; render();};
+  $('#s-export').onclick = ()=>{
+    if(!Store.data.students.length){ toast('Aucune donnée','error'); return; }
+    exportExcel(Store.data.students.filter(s=>!s.archived).map(s=>({
+      Matricule:s.matricule, Nom:s.lastName, Prénom:s.firstName, Sexe:s.gender,
+      Naissance:toFR(s.birthDate), Classe:Service.className(s.classId), Parent:s.parentName,
+      Téléphone:s.phone, Email:s.email
+    })), 'eleves');
+  };
+
+  if(Auth.can('create')) $('#s-add').onclick = ()=>editStudent(null);
+  render();
+}
+
+function editStudent(id){
+  if(!Store.data.classes.length){
+    toast('Créez d\'abord une classe dans "Classes & Niveaux"','warning');
+    return;
+  }
+  const s = id ? Service.student(id) : null;
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Prénom *</label><input id="f-first" value="${esc(s?.firstName||'')}" required></div>
+      <div class="form-group"><label>Nom *</label><input id="f-last" value="${esc(s?.lastName||'')}" required></div>
+      <div class="form-group"><label>Sexe</label><select id="f-gender">
+        <option value="M" ${s?.gender==='M'?'selected':''}>Masculin</option>
+        <option value="F" ${s?.gender==='F'?'selected':''}>Féminin</option></select></div>
+      <div class="form-group"><label>Date de naissance (JJ/MM/AAAA)</label>${dateInputFR('f-birth', s?.birthDate||'')}</div>
+      <div class="form-group"><label>Lieu de naissance</label><input id="f-bplace" value="${esc(s?.birthPlace||'')}"></div>
+      <div class="form-group"><label>Classe *</label><select id="f-class">
+        ${Store.data.classes.map(c=>`<option value="${c.id}" ${s?.classId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label>Téléphone</label><input id="f-phone" value="${esc(s?.phone||'')}"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="f-email" value="${esc(s?.email||'')}"></div>
+      <div class="form-group full"><label>Adresse</label><input id="f-address" value="${esc(s?.address||'')}"></div>
+      <div class="form-group"><label>Nom du parent/tuteur</label><input id="f-pname" value="${esc(s?.parentName||'')}"></div>
+      <div class="form-group"><label>Téléphone parent</label><input id="f-pphone" value="${esc(s?.parentPhone||'')}"></div>
+      <div class="form-group"><label>Année scolaire</label><input id="f-year" value="${esc(s?.year||Store.data.settings.activeYear||'')}"></div>
+      <div class="form-group"><label>Date d'inscription (JJ/MM/AAAA)</label>${dateInputFR('f-enroll', s?.enrollDate||todayISO())}</div>
+    </div>`;
+  Modal.open({
+    title: s?'Modifier l\'élève':'Nouvel élève', body, size:'wide',
+    onSave:(ov)=>{
+      const first = ov.querySelector('#f-first').value.trim();
+      const last = ov.querySelector('#f-last').value.trim();
+      if(!first||!last){ toast('Prénom et nom obligatoires','error'); return false; }
+      const birth = readDateFR('f-birth', true);
+      if(birth===null) return false;
+      const enroll = readDateFR('f-enroll', true);
+      if(enroll===null) return false;
+      const data = {
+        firstName:first, lastName:last,
+        gender:ov.querySelector('#f-gender').value,
+        birthDate:birth||'',
+        birthPlace:ov.querySelector('#f-bplace').value,
+        classId:ov.querySelector('#f-class').value,
+        phone:ov.querySelector('#f-phone').value,
+        email:ov.querySelector('#f-email').value,
+        address:ov.querySelector('#f-address').value,
+        parentName:ov.querySelector('#f-pname').value,
+        parentPhone:ov.querySelector('#f-pphone').value,
+        year:ov.querySelector('#f-year').value,
+        enrollDate:enroll||''
+      };
+      if(s){ Object.assign(s, data); Store.log('Élève modifié : '+first+' '+last); }
+      else{
+        const num = 'ELV'+(2024000 + Store.data.students.length + 1);
+        Store.data.students.push({id:uid('st_'), matricule:num, photo:'', archived:false, ...data});
+        Store.log('Nouvel élève inscrit : '+first+' '+last);
+      }
+      Store.save(); toast(s?'Élève modifié':'Élève enregistré');
+      Router.go('students');
+    }
+  });
+}
+
+function viewStudent(id){
+  const s = Service.student(id); if(!s) return;
+  const avg = Service.studentAverage(id);
+  const att = Store.data.absences.filter(a=>a.studentId===id);
+  const paid = Service.totalPaid(id), bal = Service.balance(id);
+  const body = `
+    <div style="display:flex;gap:20px;margin-bottom:20px;flex-wrap:wrap">
+      <div style="width:90px;height:90px;border-radius:50%;background:var(--primary-2);color:#fff;
+        display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800">
+        ${esc(s.firstName[0]||'')}${esc(s.lastName[0]||'')}
+      </div>
+      <div>
+        <h2 style="font-size:20px">${esc(s.firstName)} ${esc(s.lastName)}</h2>
+        <p style="color:var(--muted);font-size:13px">Matricule : <strong>${esc(s.matricule)}</strong></p>
+        <p style="color:var(--muted);font-size:13px">Classe : ${esc(Service.className(s.classId))}</p>
+      </div>
+    </div>
+    <div class="form-grid" style="font-size:13px">
+      <div><strong>Sexe :</strong> ${s.gender==='M'?'Masculin':(s.gender==='F'?'Féminin':'—')}</div>
+      <div><strong>Naissance :</strong> ${toFR(s.birthDate)||'—'}</div>
+      <div><strong>Lieu :</strong> ${esc(s.birthPlace||'—')}</div>
+      <div><strong>Téléphone :</strong> ${esc(s.phone||'—')}</div>
+      <div><strong>Email :</strong> ${esc(s.email||'—')}</div>
+      <div><strong>Adresse :</strong> ${esc(s.address||'—')}</div>
+      <div><strong>Parent :</strong> ${esc(s.parentName||'—')}</div>
+      <div><strong>Tel parent :</strong> ${esc(s.parentPhone||'—')}</div>
+      <div><strong>Inscription :</strong> ${toFR(s.enrollDate)||'—'}</div>
+      <div><strong>Année :</strong> ${esc(s.year||'—')}</div>
+    </div>
+    <hr style="margin:16px 0;border:none;border-top:1px solid var(--border)">
+    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr)">
+      ${statCard('grades', avg!==null?avg+'/20':'—', 'Moyenne générale', '#2563eb')}
+      ${statCard('absences', att.length, 'Absences/Retards', '#f59e0b')}
+      ${statCard('payments', money(paid), 'Payé', '#16a34a')}
+      ${statCard('payments', money(bal), 'Solde dû', bal>0?'#dc2626':'#16a34a')}
+    </div>
+  `;
+  Modal.open({title:'Fiche élève', body, size:'wide', hideFooter:true});
+}
+
+/* ============================================================
+   TEACHERS
+   ============================================================ */
+function ViewTeachers(){
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Gestion des enseignants</h2>
+        <div class="toolbar">
+          <input class="search-input" id="t-search" placeholder="Rechercher...">
+          <button class="btn btn-ghost" id="t-print">Imprimer</button>
+          ${Auth.can('create')?'<button class="btn btn-primary" id="t-add">+ Nouvel enseignant</button>':''}
+        </div>
+      </div>
+      <div id="t-table"></div>
+    </div>
+  `;
+  const render = (q='')=>{
+    let list = Store.data.teachers;
+    if(q){ const s=q.toLowerCase(); list = list.filter(t=>t.fullName.toLowerCase().includes(s)||t.specialty.toLowerCase().includes(s)); }
+    $('#t-table').innerHTML = dataTable([
+      {label:'Matricule', render:t=>`<strong>${esc(t.matricule)}</strong>`},
+      {label:'Nom complet', render:t=>esc(t.fullName)},
+      {label:'Spécialité', render:t=>esc(t.specialty||'—')},
+      {label:'Matières', render:t=>(t.subjects||[]).map(s=>esc(s)).join(', ')||'—'},
+      {label:'Classes', render:t=>(t.classes||[]).map(c=>esc(Service.className(c))).join(', ')||'—'},
+      {label:'Salaire', render:t=>money(t.salary)},
+      {label:'Statut', render:t=>`<span class="badge badge-success">${esc(t.status||'Actif')}</span>`},
+      {label:'Actions', render:t=>actionButtons(t, {onEdit: Auth.can('edit'), onDelete: Auth.can('delete')})}
+    ], list, {emptyMsg:'Aucun enseignant — cliquez sur "+ Nouvel enseignant"'});
+    $$('#t-table [data-edit]').forEach(b=>b.onclick=()=>editTeacher(b.dataset.edit));
+    $$('#t-table [data-del]').forEach(b=>b.onclick=()=>{
+      if(confirm('Supprimer cet enseignant ?')){
+        Store.data.teachers = Store.data.teachers.filter(t=>t.id!==b.dataset.del);
+        Store.save(); toast('Enseignant supprimé'); render();
+      }
+    });
+  };
+  $('#t-search').oninput = e=>render(e.target.value);
+  $('#t-print').onclick = ()=>window.print();
+  if(Auth.can('create')) $('#t-add').onclick = ()=>editTeacher(null);
+  render();
+}
+
+function editTeacher(id){
+  const t = id ? Store.data.teachers.find(x=>x.id===id) : null;
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Nom complet *</label><input id="tf-name" value="${esc(t?.fullName||'')}"></div>
+      <div class="form-group"><label>Sexe</label><select id="tf-gender">
+        <option value="M" ${t?.gender==='M'?'selected':''}>Masculin</option>
+        <option value="F" ${t?.gender==='F'?'selected':''}>Féminin</option></select></div>
+      <div class="form-group"><label>Spécialité</label><input id="tf-spec" value="${esc(t?.specialty||'')}"></div>
+      <div class="form-group"><label>Téléphone</label><input id="tf-phone" value="${esc(t?.phone||'')}"></div>
+      <div class="form-group"><label>Email</label><input id="tf-email" value="${esc(t?.email||'')}"></div>
+      <div class="form-group"><label>Salaire</label><input type="number" id="tf-salary" value="${t?.salary||0}"></div>
+      <div class="form-group"><label>Date de recrutement (JJ/MM/AAAA)</label>${dateInputFR('tf-hire', t?.hireDate||todayISO())}</div>
+      <div class="form-group"><label>Statut</label><select id="tf-status">
+        <option ${t?.status==='Actif'?'selected':''}>Actif</option>
+        <option ${t?.status==='Suspendu'?'selected':''}>Suspendu</option>
+        <option ${t?.status==='Inactif'?'selected':''}>Inactif</option>
+      </select></div>
+      <div class="form-group full"><label>Matières (séparées par virgule)</label>
+        <input id="tf-subjects" value="${esc((t?.subjects||[]).join(', '))}"></div>
+      <div class="form-group full"><label>Classes affectées</label>
+        <select id="tf-classes" multiple size="4" style="width:100%">
+          ${Store.data.classes.map(c=>`<option value="${c.id}" ${(t?.classes||[]).includes(c.id)?'selected':''}>${esc(c.name)}</option>`).join('')}
+        </select>
+      </div>
+    </div>`;
+  Modal.open({
+    title: t?'Modifier l\'enseignant':'Nouvel enseignant', body, size:'wide',
+    onSave:(ov)=>{
+      const name = ov.querySelector('#tf-name').value.trim();
+      if(!name){ toast('Nom obligatoire','error'); return false; }
+      const hire = readDateFR('tf-hire', true);
+      if(hire===null) return false;
+      const data = {
+        fullName:name, gender:ov.querySelector('#tf-gender').value,
+        specialty:ov.querySelector('#tf-spec').value,
+        phone:ov.querySelector('#tf-phone').value,
+        email:ov.querySelector('#tf-email').value,
+        salary:+ov.querySelector('#tf-salary').value||0,
+        hireDate:hire||'',
+        status:ov.querySelector('#tf-status').value,
+        subjects:ov.querySelector('#tf-subjects').value.split(',').map(s=>s.trim()).filter(Boolean),
+        classes:[...ov.querySelector('#tf-classes').selectedOptions].map(o=>o.value)
+      };
+      if(t){ Object.assign(t,data); Store.log('Enseignant modifié : '+name); }
+      else{
+        Store.data.teachers.push({
+          id:uid('te_'), matricule:'ENS'+(1001+Store.data.teachers.length),
+          firstName:'', lastName:'', birthDate:'', address:'', ...data
+        });
+        Store.log('Enseignant ajouté : '+name);
+      }
+      Store.save(); toast('Enregistré'); Router.go('teachers');
+    }
+  });
+}
+
+/* ============================================================
+   CLASSES
+   ============================================================ */
+function ViewClasses(){
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Classes & Niveaux</h2>
+        <div class="toolbar">
+          ${Auth.can('create')?'<button class="btn btn-primary" id="c-add">+ Nouvelle classe</button>':''}
+          ${Auth.can('create')?'<button class="btn btn-ghost" id="lv-add">+ Niveau</button>':''}
+          <button class="btn btn-ghost" id="c-print">Imprimer</button>
+        </div>
+      </div>
+      <div id="c-table"></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><h2>Niveaux scolaires</h2></div>
+      <div id="lv-table"></div>
+    </div>
+  `;
+  const render = ()=>{
+    $('#c-table').innerHTML = dataTable([
+      {label:'Classe', render:r=>`<strong>${esc(r.name)}</strong>`},
+      {label:'Niveau', render:r=>esc(r.level)},
+      {label:'Salle', render:r=>esc(r.room||'—')},
+      {label:'Capacité', render:r=>r.capacity||0},
+      {label:'Effectif', render:r=>{
+        const n = Store.data.students.filter(s=>s.classId===r.id&&!s.archived).length;
+        return `<span class="badge ${n>=(r.capacity||999)?'badge-danger':'badge-success'}">${n}/${r.capacity||'∞'}</span>`;
+      }},
+      {label:'Année', render:r=>esc(r.year||'—')},
+      {label:'Actions', render:r=>actionButtons(r, {
+        onView: Auth.can('view'), onEdit: Auth.can('edit'), onDelete: Auth.can('delete')
+      })}
+    ], Store.data.classes, {emptyMsg:'Aucune classe — cliquez sur "+ Nouvelle classe"'});
+
+    $('#lv-table').innerHTML = dataTable([
+      {label:'Niveau', render:r=>`<strong>${esc(r.name)}</strong>`},
+      {label:'Cycle', render:r=>esc(r.cycle||'—')},
+      {label:'Effectif', render:r=>{
+        const cls = Store.data.classes.filter(c=>c.level===r.name);
+        return Store.data.students.filter(s=>cls.some(c=>c.id===s.classId)&&!s.archived).length;
+      }},
+      {label:'Actions', render:r=>actionButtons(r, {
+        onEdit: Auth.can('edit'), onDelete: Auth.can('delete')
+      })}
+    ], Store.data.levels, {emptyMsg:'Aucun niveau — cliquez sur "+ Niveau"'});
+
+    $$('#c-table [data-edit]').forEach(b=>b.onclick=()=>editClass(b.dataset.edit));
+    $$('#c-table [data-del]').forEach(b=>b.onclick=()=>{
+      if(confirm('Supprimer cette classe ?')) {
+        Store.data.classes = Store.data.classes.filter(c=>c.id!==b.dataset.del);
+        Store.save(); toast('Classe supprimée'); render();
+      }
+    });
+    $$('#c-table [data-view]').forEach(b=>b.onclick=()=>viewClassStudents(b.dataset.view));
+    $$('#lv-table [data-edit]').forEach(b=>b.onclick=()=>editLevel(b.dataset.edit));
+    $$('#lv-table [data-del]').forEach(b=>b.onclick=()=>{
+      if(confirm('Supprimer ce niveau ?')){
+        Store.data.levels = Store.data.levels.filter(l=>l.id!==b.dataset.del);
+        Store.save(); toast('Niveau supprimé'); render();
+      }
+    });
+  };
+  $('#c-print').onclick = ()=>window.print();
+  if(Auth.can('create')) $('#c-add').onclick = ()=>editClass(null);
+  if(Auth.can('create')) $('#lv-add').onclick = ()=>editLevel(null);
+  render();
+}
+
+function viewClassStudents(classId){
+  const cl = Store.data.classes.find(c=>c.id===classId);
+  const students = Store.data.students.filter(s=>s.classId===classId&&!s.archived);
+  const ranking = Service.classRanking(classId);
+  const body = `
+    <h3 style="margin-bottom:12px">${esc(cl.name)} — ${students.length} élèves</h3>
+    ${dataTable([
+      {label:'Matricule', render:s=>esc(s.matricule)},
+      {label:'Nom', render:s=>esc(s.lastName+' '+s.firstName)},
+      {label:'Moyenne', render:s=>{
+        const avg = Service.studentAverage(s.id);
+        return avg!==null? `<strong>${avg}/20</strong>` : '<span style="color:var(--muted)">—</span>';
+      }},
+      {label:'Rang', render:s=>{
+        const r = ranking.find(x=>x.student.id===s.id);
+        return r? `<span class="badge badge-info">${r.rank}</span>`:'—';
+      }}
+    ], students, {emptyMsg:'Aucun élève dans cette classe'})}
+  `;
+  Modal.open({title:'Liste des élèves', body, size:'wide', hideFooter:true});
+}
+
+function editClass(id){
+  const cl = id? Store.data.classes.find(c=>c.id===id) : null;
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Nom de la classe *</label><input id="cf-name" value="${esc(cl?.name||'')}"></div>
+      <div class="form-group"><label>Niveau</label><select id="cf-level">
+        ${Store.data.levels.map(l=>`<option ${cl?.level===l.name?'selected':''}>${esc(l.name)}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label>Capacité</label><input type="number" id="cf-cap" value="${cl?.capacity||40}"></div>
+      <div class="form-group"><label>Salle</label><input id="cf-room" value="${esc(cl?.room||'')}"></div>
+      <div class="form-group"><label>Année scolaire</label><input id="cf-year" value="${esc(cl?.year||Store.data.settings.activeYear||'')}"></div>
+    </div>`;
+  Modal.open({
+    title: cl?'Modifier la classe':'Nouvelle classe', body,
+    onSave:(ov)=>{
+      const name = ov.querySelector('#cf-name').value.trim();
+      if(!name){ toast('Nom obligatoire','error'); return false; }
+      if(!Store.data.levels.length){ toast('Créez d\'abord un niveau','warning'); return false; }
+      const data = {
+        name, level:ov.querySelector('#cf-level').value,
+        capacity:+ov.querySelector('#cf-cap').value||40,
+        room:ov.querySelector('#cf-room').value,
+        year:ov.querySelector('#cf-year').value
+      };
+      if(cl) Object.assign(cl,data);
+      else Store.data.classes.push({id:uid('cl_'),...data});
+      Store.save(); toast('Enregistré'); Router.go('classes');
+    }
+  });
+}
+
+function editLevel(id){
+  const lv = id? Store.data.levels.find(l=>l.id===id) : null;
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Nom du niveau *</label><input id="lvf-name" value="${esc(lv?.name||'')}"></div>
+      <div class="form-group"><label>Cycle</label><input id="lvf-cycle" value="${esc(lv?.cycle||'')}"></div>
+    </div>`;
+  Modal.open({
+    title: lv?'Modifier le niveau':'Nouveau niveau', body,
+    onSave:(ov)=>{
+      const name = ov.querySelector('#lvf-name').value.trim();
+      if(!name){ toast('Nom obligatoire','error'); return false; }
+      const cycle = ov.querySelector('#lvf-cycle').value;
+      if(lv) Object.assign(lv,{name,cycle});
+      else Store.data.levels.push({id:uid('lv_'),name,cycle});
+      Store.save(); toast('Enregistré'); Router.go('classes');
+    }
+  });
+}
+
+/* ============================================================
+   SUBJECTS
+   ============================================================ */
+function ViewSubjects(){
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Matières</h2>
+        ${Auth.can('create')?'<button class="btn btn-primary" id="sb-add">+ Nouvelle matière</button>':''}
+      </div>
+      <div id="sb-table"></div>
+    </div>`;
+  const render = ()=>{
+    $('#sb-table').innerHTML = dataTable([
+      {label:'Matière', render:s=>`<strong>${esc(s.name)}</strong>`},
+      {label:'Coefficient', render:s=>`<span class="badge badge-info">${s.coefficient}</span>`},
+      {label:'Actions', render:s=>actionButtons(s, {onEdit: Auth.can('edit'), onDelete: Auth.can('delete')})}
+    ], Store.data.subjects, {emptyMsg:'Aucune matière — cliquez sur "+ Nouvelle matière"'});
+    $$('#sb-table [data-edit]').forEach(b=>b.onclick=()=>editSubject(b.dataset.edit));
+    $$('#sb-table [data-del]').forEach(b=>b.onclick=()=>{
+      if(confirm('Supprimer cette matière ?')){
+        Store.data.subjects = Store.data.subjects.filter(s=>s.id!==b.dataset.del);
+        Store.save(); toast('Matière supprimée'); render();
+      }
+    });
+  };
+  if(Auth.can('create')) $('#sb-add').onclick = ()=>editSubject(null);
+  render();
+}
+
+function editSubject(id){
+  const sb = id? Store.data.subjects.find(s=>s.id===id) : null;
+  const body = `
+    <div class="form-group"><label>Nom de la matière</label><input id="sbf-name" value="${esc(sb?.name||'')}"></div>
+    <div class="form-group"><label>Coefficient</label><input type="number" min="1" id="sbf-coef" value="${sb?.coefficient||1}"></div>`;
+  Modal.open({
+    title: sb?'Modifier la matière':'Nouvelle matière', body,
+    onSave:(ov)=>{
+      const name = ov.querySelector('#sbf-name').value.trim();
+      if(!name){ toast('Nom obligatoire','error'); return false; }
+      const coef = +ov.querySelector('#sbf-coef').value||1;
+      if(sb) Object.assign(sb,{name,coefficient:coef});
+      else Store.data.subjects.push({id:uid('sb_'),name,coefficient:coef});
+      Store.save(); toast('Enregistré'); Router.go('subjects');
+    }
+  });
+}
+
+/* ============================================================
+   GRADES
+   ============================================================ */
+function ViewGrades(){
+  const c = $('#content');
+  if(!Store.data.classes.length){
+    c.innerHTML = '<div class="panel"><div class="empty">Créez d\'abord une classe et des matières</div></div>';
+    return;
+  }
+  const period = Store.data.settings.periods[0] || 'Trimestre 1';
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Saisie des notes</h2>
+        <div class="toolbar">
+          <select class="search-input" id="g-class">
+            ${Store.data.classes.map(cl=>`<option value="${cl.id}">${esc(cl.name)}</option>`).join('')}
+          </select>
+          <select class="search-input" id="g-period">
+            ${Store.data.settings.periods.map(p=>`<option ${p===period?'selected':''}>${esc(p)}</option>`).join('')}
+          </select>
+          <button class="btn btn-ghost" id="g-export">Exporter Excel</button>
+        </div>
+      </div>
+      <div id="g-table"></div>
+    </div>`;
+  const render = ()=>{
+    const classId = $('#g-class').value;
+    const p = $('#g-period').value;
+    const students = Store.data.students.filter(s=>s.classId===classId&&!s.archived);
+    if(!students.length){ $('#g-table').innerHTML='<div class="empty">Aucun élève dans cette classe</div>'; return; }
+    if(!Store.data.subjects.length){ $('#g-table').innerHTML='<div class="empty">Aucune matière configurée</div>'; return; }
+    $('#g-table').innerHTML = `<div class="table-wrap"><table>
+      <thead><tr>
+        <th>Élève</th>
+        ${Store.data.subjects.map(s=>`<th>${esc(s.name)} (x${s.coefficient})</th>`).join('')}
+        <th>Moyenne</th><th>Rang</th>
+      </tr></thead>
+      <tbody>
+        ${students.map(st=>{
+          const avg = Service.studentAverage(st.id, p);
+          const ranking = Service.classRanking(classId,p);
+          const rank = ranking.find(x=>x.student.id===st.id)?.rank;
+          return `<tr>
+            <td><strong>${esc(st.lastName)} ${esc(st.firstName)}</strong></td>
+            ${Store.data.subjects.map(sb=>{
+              const g = Store.data.grades.find(g=>g.studentId===st.id&&g.subjectId===sb.id&&g.period===p&&g.type==='Examen');
+              return `<td>
+                <input type="number" min="0" max="20" step="0.5"
+                  data-student="${st.id}" data-subject="${sb.id}"
+                  value="${g?g.value:''}" style="width:70px;padding:5px;border:1px solid var(--border);border-radius:5px;background:var(--card);color:var(--text)">
+              </td>`;
+            }).join('')}
+            <td><strong>${avg!==null?avg+'/20':'—'}</strong></td>
+            <td>${rank?`<span class="badge badge-info">${rank}</span>`:'—'}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table></div>`;
+    $$('#g-table input[data-student]').forEach(inp=>{
+      inp.onchange = ()=>{
+        if(!Auth.can('grades')){ toast('Accès refusé','error'); inp.value=''; return; }
+        const val = parseFloat(inp.value);
+        if(isNaN(val)||val<0||val>20){ toast('Note invalide (0-20)','error'); inp.value=''; return; }
+        const {student,subject} = inp.dataset;
+        const existing = Store.data.grades.find(g=>g.studentId===student&&g.subjectId===subject&&g.period===p&&g.type==='Examen');
+        if(existing) existing.value = val;
+        else Store.data.grades.push({
+          id:uid('gr_'),studentId:student,subjectId:subject,type:'Examen',
+          value:val,period:p,year:Store.data.settings.activeYear,date:todayISO()
+        });
+        Store.save(); render();
+      };
+    });
+  };
+  $('#g-class').onchange = render;
+  $('#g-period').onchange = render;
+  $('#g-export').onclick = ()=>{
+    const classId = $('#g-class').value;
+    const p = $('#g-period').value;
+    const students = Store.data.students.filter(s=>s.classId===classId&&!s.archived);
+    if(!students.length){ toast('Aucune donnée','error'); return; }
+    const rows = students.map(st=>{
+      const row = {Matricule:st.matricule, Nom:st.lastName, Prénom:st.firstName};
+      Store.data.subjects.forEach(sb=>{
+        const g = Store.data.grades.find(g=>g.studentId===st.id&&g.subjectId===sb.id&&g.period===p&&g.type==='Examen');
+        row[sb.name] = g?g.value:'';
+      });
+      row['Moyenne'] = Service.studentAverage(st.id,p)??'';
+      return row;
+    });
+    exportExcel(rows, `notes_${$('#g-class').selectedOptions[0].text}_${p}`);
+  };
+  render();
+}
+
+/* ============================================================
+   ABSENCES
+   ============================================================ */
+function ViewAbsences(){
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Absences & Retards</h2>
+        <div class="toolbar">
+          ${Auth.can('create')?'<button class="btn btn-primary" id="ab-add">+ Enregistrer</button>':''}
+          <button class="btn btn-ghost" id="ab-print">Imprimer</button>
+        </div>
+      </div>
+      <div id="ab-table"></div>
+    </div>`;
+  const render = ()=>{
+    const list = [...Store.data.absences].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    $('#ab-table').innerHTML = dataTable([
+      {label:'Date', render:a=>toFR(a.date)},
+      {label:'Élève', render:a=>{ const s=Service.student(a.studentId); return s?esc(s.lastName+' '+s.firstName):'—'; }},
+      {label:'Classe', render:a=>{ const s=Service.student(a.studentId); return s?esc(Service.className(s.classId)):'—'; }},
+      {label:'Type', render:a=>`<span class="badge ${a.type==='Absence'?'badge-danger':'badge-warning'}">${esc(a.type)}</span>`},
+      {label:'Motif', render:a=>esc(a.motif||'—')},
+      {label:'Justifié', render:a=>a.justified?'<span class="badge badge-success">Oui</span>':'<span class="badge badge-danger">Non</span>'},
+      {label:'Actions', render:a=>actionButtons(a, {onEdit: Auth.can('edit'), onDelete: Auth.can('delete')})}
+    ], list, {emptyMsg:'Aucune absence enregistrée'});
+    $$('#ab-table [data-edit]').forEach(b=>b.onclick=()=>editAbsence(b.dataset.edit));
+    $$('#ab-table [data-del]').forEach(b=>b.onclick=()=>{
+      if(confirm('Supprimer cette absence ?')){
+        Store.data.absences = Store.data.absences.filter(a=>a.id!==b.dataset.del);
+        Store.save(); toast('Supprimé'); render();
+      }
+    });
+  };
+  $('#ab-print').onclick = ()=>window.print();
+  if(Auth.can('create')) $('#ab-add').onclick = ()=>{
+    if(!Store.data.students.length){ toast('Aucun élève enregistré','warning'); return; }
+    editAbsence(null);
+  };
+  render();
+}
+
+function editAbsence(id){
+  const ab = id? Store.data.absences.find(a=>a.id===id) : null;
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Élève</label><select id="ab-student">
+        ${Store.data.students.filter(s=>!s.archived).map(s=>`<option value="${s.id}" ${ab?.studentId===s.id?'selected':''}>${esc(s.matricule)} — ${esc(s.lastName)} ${esc(s.firstName)}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label>Type</label><select id="ab-type">
+        <option ${ab?.type==='Absence'?'selected':''}>Absence</option>
+        <option ${ab?.type==='Retard'?'selected':''}>Retard</option></select></div>
+      <div class="form-group"><label>Date (JJ/MM/AAAA)</label>${dateInputFR('ab-date', ab?.date||todayISO())}</div>
+      <div class="form-group"><label>Heures</label><input type="number" id="ab-hours" value="${ab?.hours||2}" min="1"></div>
+      <div class="form-group full"><label>Motif</label><input id="ab-motif" value="${esc(ab?.motif||'')}"></div>
+      <div class="form-group full"><label><input type="checkbox" id="ab-just" ${ab?.justified?'checked':''}> Justifié</label></div>
+    </div>`;
+  Modal.open({
+    title: ab?'Modifier l\'absence':'Enregistrer une absence', body,
+    onSave:(ov)=>{
+      const date = readDateFR('ab-date', false);
+      if(date===null) return false;
+      const data = {
+        studentId:ov.querySelector('#ab-student').value,
+        type:ov.querySelector('#ab-type').value,
+        date,
+        hours:+ov.querySelector('#ab-hours').value||1,
+        motif:ov.querySelector('#ab-motif').value,
+        justified:ov.querySelector('#ab-just').checked
+      };
+      if(ab) Object.assign(ab,data);
+      else Store.data.absences.push({id:uid('ab_'),createdAt:new Date().toISOString(),...data});
+      Store.log('Absence '+(ab?'modifiée':'enregistrée')); Store.save(); toast('Enregistré'); Router.go('absences');
+    }
+  });
+}
+
+/* ============================================================
+   PAYMENTS
+   ============================================================ */
+function ViewPayments(){
+  const c = $('#content');
+  const s = Service.stats();
+  c.innerHTML = `
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+      ${statCard('payments', money(s.paymentsReceived), 'Total reçu', '#16a34a', 'success')}
+      ${statCard('payments', money(s.paymentsPending), 'Impayés', '#dc2626', 'danger')}
+      ${statCard('payments', Store.data.payments.length, 'Transactions', '#2563eb')}
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Paiements</h2>
+        <div class="toolbar">
+          ${Auth.can('finance')?'<button class="btn btn-primary" id="p-add">+ Nouveau paiement</button>':''}
+          <button class="btn btn-ghost" id="p-print">Imprimer</button>
+        </div>
+      </div>
+      <div id="p-table"></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><h2>Grille des frais</h2>
+        ${Auth.can('create')?'<button class="btn btn-primary" id="fee-add">+ Nouveau frais</button>':''}
+      </div>
+      <div id="fee-table"></div>
+    </div>`;
+  const render = ()=>{
+    const list = [...Store.data.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    $('#p-table').innerHTML = dataTable([
+      {label:'Reçu', render:p=>`<strong>${esc(p.receipt)}</strong>`},
+      {label:'Date', render:p=>toFR(p.date)},
+      {label:'Élève', render:p=>{ const st=Service.student(p.studentId); return st?esc(st.lastName+' '+st.firstName):'—'; }},
+      {label:'Type', render:p=>esc(p.feeType)},
+      {label:'Montant', render:p=>`<strong>${money(p.amount)}</strong>`},
+      {label:'Mode', render:p=>`<span class="badge badge-info">${esc(p.method)}</span>`},
+      {label:'Actions', render:p=>`
+        <div class="row-actions">
+          <button class="mini-btn" data-rec="${p.id}" title="Reçu">${icon('bulletins',14)}</button>
+          ${Auth.can('edit')?`<button class="mini-btn" data-edit="${p.id}" title="Modifier">${icon('edit',14)}</button>`:''}
+          ${Auth.can('delete')?`<button class="mini-btn danger" data-del="${p.id}" title="Supprimer">${icon('trash',14)}</button>`:''}
+        </div>`}
+    ], list, {emptyMsg:'Aucun paiement enregistré'});
+
+    $('#fee-table').innerHTML = dataTable([
+      {label:'Niveau', render:f=>esc(f.level)},
+      {label:'Type', render:f=>esc(f.type)},
+      {label:'Montant', render:f=>money(f.amount)},
+      {label:'Actions', render:f=>actionButtons(f, {onEdit: Auth.can('edit'), onDelete: Auth.can('delete')})}
+    ], Store.data.fees, {emptyMsg:'Aucun frais défini — cliquez sur "+ Nouveau frais"'});
+
+    $$('#p-table [data-rec]').forEach(b=>b.onclick=()=>printReceipt(b.dataset.rec));
+    $$('#p-table [data-edit]').forEach(b=>b.onclick=()=>editPayment(b.dataset.edit));
+    $$('#p-table [data-del]').forEach(b=>b.onclick=()=>{
+      if(confirm('Supprimer ce paiement ?')){
+        Store.data.payments = Store.data.payments.filter(p=>p.id!==b.dataset.del);
+        Store.save(); toast('Supprimé'); render();
+      }
+    });
+    $$('#fee-table [data-edit]').forEach(b=>b.onclick=()=>editFee(b.dataset.edit));
+    $$('#fee-table [data-del]').forEach(b=>b.onclick=()=>{
+      if(confirm('Supprimer ce frais ?')){
+        Store.data.fees = Store.data.fees.filter(f=>f.id!==b.dataset.del);
+        Store.save(); toast('Supprimé'); render();
+      }
+    });
+  };
+  $('#p-print').onclick = ()=>window.print();
+  if(Auth.can('finance')) $('#p-add').onclick = ()=>editPayment(null);
+  if(Auth.can('create')) $('#fee-add').onclick = ()=>editFee(null);
+  render();
+}
+
+function editPayment(id){
+  const p = id? Store.data.payments.find(x=>x.id===id) : null;
+  if(!Store.data.students.length){ toast('Aucun élève enregistré','warning'); return; }
+  const body = `
+    <div class="form-grid">
+      <div class="form-group full"><label>Élève</label><select id="pf-student">
+        ${Store.data.students.filter(s=>!s.archived).map(s=>`<option value="${s.id}" ${p?.studentId===s.id?'selected':''}>${esc(s.matricule)} — ${esc(s.lastName)} ${esc(s.firstName)}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label>Type de frais</label><select id="pf-type">
+        <option ${p?.feeType==='Inscription'?'selected':''}>Inscription</option>
+        <option ${p?.feeType==='Scolarité'?'selected':''}>Scolarité</option>
+        <option ${p?.feeType==='Transport'?'selected':''}>Transport</option>
+        <option ${p?.feeType==='Cantine'?'selected':''}>Cantine</option>
+        <option ${p?.feeType==='Autre'?'selected':''}>Autre</option>
+      </select></div>
+      <div class="form-group"><label>Montant</label><input type="number" id="pf-amount" value="${p?.amount||0}"></div>
+      <div class="form-group"><label>Mode</label><select id="pf-method">
+        <option ${p?.method==='Espèces'?'selected':''}>Espèces</option>
+        <option ${p?.method==='Virement'?'selected':''}>Virement</option>
+        <option ${p?.method==='Chèque'?'selected':''}>Chèque</option>
+        <option ${p?.method==='Mobile Money'?'selected':''}>Mobile Money</option>
+      </select></div>
+      <div class="form-group"><label>Date (JJ/MM/AAAA)</label>${dateInputFR('pf-date', p?.date||todayISO())}</div>
+      <div class="form-group full"><label>Note</label><input id="pf-note" value="${esc(p?.note||'')}"></div>
+    </div>`;
+  Modal.open({
+    title: p?'Modifier le paiement':'Nouveau paiement', body,
+    onSave:(ov)=>{
+      const amt = +ov.querySelector('#pf-amount').value||0;
+      if(amt<=0){ toast('Montant invalide','error'); return false; }
+      const date = readDateFR('pf-date', false);
+      if(date===null) return false;
+      const data = {
+        studentId:ov.querySelector('#pf-student').value,
+        feeType:ov.querySelector('#pf-type').value,amount:amt,
+        method:ov.querySelector('#pf-method').value, date,
+        year:Store.data.settings.activeYear,
+        note:ov.querySelector('#pf-note').value
+      };
+      if(p){ Object.assign(p,data); }
+      else{
+        const num = 'REC'+(2024000 + Store.data.payments.length + 1);
+        Store.data.payments.push({id:uid('pa_'),receipt:num,...data});
+      }
+      Store.log('Paiement '+(p?'modifié':'enregistré')+' : '+money(amt));
+      Store.save(); toast('Paiement '+(p?'modifié':'enregistré'));
+      Router.go('payments');
+      if(!p){ setTimeout(()=>printReceipt(Store.data.payments[Store.data.payments.length-1].id),300); }
+    }
+  });
+}
+
+function editFee(id){
+  const f = id? Store.data.fees.find(x=>x.id===id) : null;
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Niveau</label><select id="ff-level">
+        ${Store.data.levels.map(l=>`<option ${f?.level===l.name?'selected':''}>${esc(l.name)}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label>Type de frais</label><input id="ff-type" value="${esc(f?.type||'')}" placeholder="Scolarité, Inscription..."></div>
+      <div class="form-group"><label>Montant</label><input type="number" id="ff-amount" value="${f?.amount||0}"></div>
+    </div>`;
+  Modal.open({
+    title: f?'Modifier le frais':'Nouveau frais', body,
+    onSave:(ov)=>{
+      const level = ov.querySelector('#ff-level').value;
+      const type = ov.querySelector('#ff-type').value.trim();
+      const amount = +ov.querySelector('#ff-amount').value||0;
+      if(!level||!type||amount<=0){ toast('Champs invalides','error'); return false; }
+      if(f) Object.assign(f,{level,type,amount});
+      else Store.data.fees.push({id:uid('fe_'),level,type,amount});
+      Store.save(); toast('Enregistré'); Router.go('payments');
+    }
+  });
+}
+
+function printReceipt(paymentId){
+  const p = Store.data.payments.find(x=>x.id===paymentId); if(!p) return;
+  const st = Service.student(p.studentId);
+  const sch = Store.data.settings;
+  const body = `
+    <div class="bulletin">
+      <div class="b-head">
+        <h2>${esc(sch.name||'École')}</h2>
+        <p>${esc(sch.address||'')} ${sch.phone?'— Tél : '+esc(sch.phone):''}</p>
+        <h3 style="margin-top:10px">REÇU DE PAIEMENT N° ${esc(p.receipt)}</h3>
+      </div>
+      <div class="b-info">
+        <div><strong>Date :</strong> ${toFR(p.date)}</div>
+        <div><strong>Année :</strong> ${esc(p.year||sch.activeYear||'—')}</div>
+      </div>
+      <table>
+        <tr><th>Élève</th><td>${esc(st?.lastName+' '+st?.firstName||'—')}</td></tr>
+        <tr><th>Matricule</th><td>${esc(st?.matricule||'—')}</td></tr>
+        <tr><th>Classe</th><td>${esc(Service.className(st?.classId))}</td></tr>
+        <tr><th>Type de frais</th><td>${esc(p.feeType)}</td></tr>
+        <tr><th>Mode de paiement</th><td>${esc(p.method)}</td></tr>
+        <tr><th>Montant payé</th><td><strong>${money(p.amount)}</strong></td></tr>
+      </table>
+      <div class="b-sign">
+        <div>Signature du comptable<br><br>______________</div>
+        <div>Cachet et signature<br><br>______________</div>
+      </div>
+    </div>`;
+  Modal.open({title:'Reçu de paiement', body, size:'wide', hideFooter:true});
+  const ov = $('.modal-overlay.show');
+  ov.querySelector('.modal-body').insertAdjacentHTML('afterbegin',
+    `<div class="no-print" style="text-align:right;margin-bottom:12px">
+      <button class="btn btn-primary" onclick="window.print()">Imprimer</button>
+    </div>`);
+}
+
+/* ============================================================
+   BULLETINS — choix individuel ou classe entière
+   ============================================================ */
+function ViewBulletins(){
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Génération des bulletins</h2>
+      </div>
+      <div style="padding:18px">
+        <div class="form-grid">
+          <div class="form-group"><label>Classe</label><select id="b-class">
+            ${Store.data.classes.length? Store.data.classes.map(cl=>`<option value="${cl.id}">${esc(cl.name)}</option>`).join('') : '<option value="">Aucune classe</option>'}
+          </select></div>
+          <div class="form-group"><label>Période</label><select id="b-period">
+            ${Store.data.settings.periods.map(p=>`<option>${esc(p)}</option>`).join('')}
+          </select></div>
+          <div class="form-group"><label>Mode de génération</label><select id="b-mode">
+            <option value="all">Classe entière (tous les élèves)</option>
+            <option value="one">Un seul élève</option>
+          </select></div>
+          <div class="form-group" id="b-student-wrap" style="display:none"><label>Élève</label><select id="b-student">
+          </select></div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="b-gen">Générer les bulletins</button>
+          <button class="btn btn-ghost" id="b-print-all">Imprimer / Exporter PDF</button>
+        </div>
+      </div>
+      <div id="b-result" style="padding:18px">
+        <div class="empty">Sélectionnez une classe puis cliquez sur "Générer les bulletins"</div>
+      </div>
+    </div>`;
+
+  const populateStudents = ()=>{
+    const classId = $('#b-class').value;
+    const students = Store.data.students.filter(s=>s.classId===classId&&!s.archived);
+    $('#b-student').innerHTML = students.length
+      ? students.map(s=>`<option value="${s.id}">${esc(s.lastName)} ${esc(s.firstName)} (${esc(s.matricule)})</option>`).join('')
+      : '<option value="">Aucun élève</option>';
+  };
+
+  $('#b-class').onchange = ()=>{ populateStudents(); };
+  $('#b-mode').onchange = (e)=>{
+    $('#b-student-wrap').style.display = e.target.value==='one' ? '' : 'none';
+  };
+  populateStudents();
+
+  $('#b-gen').onclick = ()=>{
+    const classId = $('#b-class').value;
+    if(!classId){ toast('Sélectionnez une classe','error'); return; }
+    const period = $('#b-period').value;
+    const mode = $('#b-mode').value;
+    let students = Store.data.students.filter(s=>s.classId===classId&&!s.archived);
+    if(mode==='one'){
+      const sid = $('#b-student').value;
+      students = students.filter(s=>s.id===sid);
+    }
+    if(!students.length){ $('#b-result').innerHTML = '<div class="empty">Aucun élève à générer</div>'; return; }
+    const ranking = Service.classRanking(classId, period);
+    $('#b-result').innerHTML = students.map(st=>renderBulletin(st, period, ranking)).join('');
+  };
+  $('#b-print-all').onclick = ()=>{
+    if(!$('#b-result').querySelector('.bulletin')){ toast('Générez d\'abord les bulletins','error'); return; }
+    window.print();
+  };
+}
+
+function renderBulletin(st, period, ranking){
+  const sch = Store.data.settings;
+  const gradesBySubject = {};
+  Store.data.grades.filter(g=>g.studentId===st.id&&g.period===period).forEach(g=>{
+    (gradesBySubject[g.subjectId] ||= []).push(g.value);
+  });
+  const rows = Store.data.subjects.map(sb=>{
+    const vals = gradesBySubject[sb.id]||[];
+    const avg = vals.length? +(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2) : null;
+    return {sb, avg, coef:sb.coefficient, points:avg?+(avg*sb.coefficient).toFixed(2):0};
+  });
+  const totalCoef = rows.reduce((s,r)=>s+r.coef,0);
+  const totalPoints = rows.reduce((s,r)=>s+r.points,0);
+  const moy = totalCoef? +(totalPoints/totalCoef).toFixed(2):null;
+  const rank = ranking.find(r=>r.student.id===st.id)?.rank;
+  const absences = Store.data.absences.filter(a=>a.studentId===st.id).length;
+  return `
+    <div class="bulletin">
+      <div class="b-head">
+        <h2>${esc(sch.name||'École')}</h2>
+        <p>${esc(sch.address||'')} ${sch.phone?'— Tél : '+esc(sch.phone):''} ${sch.email?'— '+esc(sch.email):''}</p>
+        <h3 style="margin-top:10px">BULLETIN DE NOTES — ${esc(period)}</h3>
+      </div>
+      <div class="b-info">
+        <div><strong>Élève :</strong> ${esc(st.lastName)} ${esc(st.firstName)}</div>
+        <div><strong>Matricule :</strong> ${esc(st.matricule)}</div>
+        <div><strong>Classe :</strong> ${esc(Service.className(st.classId))}</div>
+        <div><strong>Année :</strong> ${esc(sch.activeYear||'—')}</div>
+      </div>
+      <table>
+        <thead><tr><th>Matière</th><th>Moy/20</th><th>Coef</th><th>Points</th><th>Appréciation</th></tr></thead>
+        <tbody>
+          ${rows.map(r=>`<tr>
+            <td>${esc(r.sb.name)}</td>
+            <td>${r.avg!==null?r.avg:'—'}</td>
+            <td>${r.coef}</td>
+            <td>${r.avg!==null?r.points:'—'}</td>
+            <td>${Service.appreciation(r.avg)}</td>
+          </tr>`).join('')}
+          <tr style="font-weight:800;background:#f1f5f9">
+            <td>TOTAL</td><td></td><td>${totalCoef}</td><td>${totalPoints.toFixed(2)}</td><td></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="b-summary">
+        <div><strong>Moyenne générale :</strong> ${moy!==null?moy+'/20':'—'}</div>
+        <div><strong>Rang :</strong> ${rank||'—'}</div>
+        <div><strong>Appréciation :</strong> ${Service.appreciation(moy)}</div>
+        <div><strong>Absences :</strong> ${absences}</div>
+      </div>
+      <div style="margin:14px 0;font-size:12px">
+        <strong>Décision du conseil de classe :</strong> ${moy!==null&&moy>=10?'Admis(e) — Poursuite normale':'À suivre — Soutien recommandé'}
+      </div>
+      <div style="font-size:12px;margin-bottom:14px">
+        <strong>Appréciation générale :</strong> ${moy!==null?Service.appreciation(moy):'—'}
+      </div>
+      <div class="b-sign">
+        <div>Le Directeur<br><br><br>${esc(sch.director||'______________')}</div>
+        <div>Cachet de l'établissement<br><br><br>______________</div>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   SCHEDULE
+   ============================================================ */
+function ViewSchedule(){
+  const days = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi'];
+  const hours = ['08:00-09:00','09:00-10:00','10:00-11:00','11:00-12:00','14:00-15:00','15:00-16:00'];
+  const c = $('#content');
+  if(!Store.data.classes.length){
+    c.innerHTML = '<div class="panel"><div class="empty">Créez d\'abord une classe</div></div>';
+    return;
+  }
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Emploi du temps</h2>
+        <div class="toolbar">
+          <select class="search-input" id="sch-class">
+            ${Store.data.classes.map(cl=>`<option value="${cl.id}">${esc(cl.name)}</option>`).join('')}
+          </select>
+          <button class="btn btn-primary" id="sch-add">+ Case</button>
+          <button class="btn btn-ghost" onclick="window.print()">Imprimer</button>
+        </div>
+      </div>
+      <div id="sch-table" style="padding:14px;overflow-x:auto"></div>
+    </div>`;
+  const render = ()=>{
+    const classId = $('#sch-class').value;
+    const entries = Store.data.schedules.filter(s=>s.classId===classId);
+    let html = `<table><thead><tr><th>Heure</th>${days.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>`;
+    hours.forEach(h=>{
+      html += `<tr><td><strong>${h}</strong></td>`;
+      days.forEach(d=>{
+        const e = entries.find(s=>s.day===d&&s.hour===h);
+        html += `<td style="min-width:110px">${e? `
+          <div style="background:var(--primary-light);padding:6px;border-radius:5px;font-size:11px">
+            <strong>${esc(Service.subjectName(e.subjectId))}</strong><br>
+            <span style="color:var(--muted)">${esc(e.teacher||'')}</span>
+            ${Auth.can('delete')?`<br><button class="mini-btn danger" data-del="${e.id}" style="width:20px;height:20px;margin-top:4px">×</button>`:''}
+          </div>`:'—'}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    $('#sch-table').innerHTML = html;
+    $$('#sch-table [data-del]').forEach(b=>b.onclick=()=>{
+      Store.data.schedules = Store.data.schedules.filter(s=>s.id!==b.dataset.del);
+      Store.save(); render();
+    });
+  };
+  $('#sch-class').onchange = render;
+  $('#sch-add').onclick = ()=>{
+    if(!Store.data.subjects.length){ toast('Créez d\'abord une matière','warning'); return; }
+    const body = `
+      <div class="form-grid">
+        <div class="form-group"><label>Jour</label><select id="sc-day">
+          ${days.map(d=>`<option>${d}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Heure</label><select id="sc-hour">
+          ${hours.map(h=>`<option>${h}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Matière</label><select id="sc-subject">
+          ${Store.data.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Enseignant</label><input id="sc-teacher"></div>
+      </div>`;
+    Modal.open({
+      title:'Ajouter un créneau', body,
+      onSave:(ov)=>{
+        Store.data.schedules.push({
+          id:uid('sc_'), classId:$('#sch-class').value,
+          day:ov.querySelector('#sc-day').value,
+          hour:ov.querySelector('#sc-hour').value,
+          subjectId:ov.querySelector('#sc-subject').value,
+          teacher:ov.querySelector('#sc-teacher').value
+        });
+        Store.save(); toast('Créneau ajouté'); render();
+      }
+    });
+  };
+  render();
+}
+
+/* ============================================================
+   REPORTS
+   ============================================================ */
+function ViewReports(){
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h2>Rapports & Statistiques</h2></div>
+      <div style="padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+        ${[
+          ['Rapport des élèves','Liste complète avec filtres', 'students'],
+          ['Rapport des enseignants','Corps enseignant', 'teachers'],
+          ['Rapport des paiements','Transactions détaillées', 'payments'],
+          ['Rapport des impayés','Élèves en retard', 'unpaid'],
+          ['Rapport des absences','Absences par période', 'absences'],
+          ['Rapport des résultats','Moyennes par classe', 'results']
+        ].map(([t,d,id])=>`
+          <div style="border:1px solid var(--border);border-radius:8px;padding:16px;background:var(--bg)">
+            <h3 style="font-size:14px;margin-bottom:6px">${t}</h3>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:10px">${d}</p>
+            <button class="btn btn-primary" data-rep="${id}" style="padding:6px 12px;font-size:12px">Générer</button>
+          </div>`).join('')}
+      </div>
+      <div id="report-out" style="padding:0 18px 18px"></div>
+    </div>`;
+  $$('#content [data-rep]').forEach(b=>b.onclick=()=>generateReport(b.dataset.rep));
+}
+
+function generateReport(type){
+  const out = $('#report-out');
+  if(type==='students'){
+    if(!Store.data.students.length){ toast('Aucun élève','error'); return; }
+    exportExcel(Store.data.students.filter(s=>!s.archived).map(s=>({
+      Matricule:s.matricule, Nom:s.lastName, Prénom:s.firstName,
+      Classe:Service.className(s.classId), Parent:s.parentName,
+      Téléphone:s.phone, Année:s.year, Naissance:toFR(s.birthDate)
+    })), 'rapport_eleves');
+    out.innerHTML = '<div class="empty">Rapport exporté au format Excel ✅</div>';
+  }
+  else if(type==='teachers'){
+    if(!Store.data.teachers.length){ toast('Aucun enseignant','error'); return; }
+    exportExcel(Store.data.teachers.map(t=>({
+      Matricule:t.matricule, Nom:t.fullName, Spécialité:t.specialty,
+      Téléphone:t.phone, Salaire:t.salary, Statut:t.status
+    })), 'rapport_enseignants');
+    out.innerHTML = '<div class="empty">Rapport exporté au format Excel ✅</div>';
+  }
+  else if(type==='payments'){
+    if(!Store.data.payments.length){ toast('Aucun paiement','error'); return; }
+    exportExcel(Store.data.payments.map(p=>({
+      Reçu:p.receipt, Date:toFR(p.date),
+      Élève:Service.student(p.studentId)?.lastName+' '+Service.student(p.studentId)?.firstName,
+      Type:p.feeType, Montant:p.amount, Mode:p.method
+    })), 'rapport_paiements');
+    out.innerHTML = '<div class="empty">Rapport exporté au format Excel ✅</div>';
+  }
+  else if(type==='unpaid'){
+    const rows = Store.data.students.filter(s=>!s.archived).map(s=>({
+      Matricule:s.matricule, Nom:s.lastName, Prénom:s.firstName,
+      Classe:Service.className(s.classId),
+      Dû:Service.totalDue(s.id), Payé:Service.totalPaid(s.id), Solde:Service.balance(s.id)
+    })).filter(r=>r.Solde>0);
+    if(!rows.length){ out.innerHTML='<div class="empty">Aucun impayé</div>'; return; }
+    exportExcel(rows, 'rapport_impayes');
+    out.innerHTML = `<div class="panel" style="margin-top:14px"><div class="panel-head"><h3>Impayés (${rows.length})</h3></div>
+      ${dataTable([
+        {label:'Matricule', render:r=>esc(r.Matricule)},
+        {label:'Élève', render:r=>esc(r.Nom+' '+r.Prénom)},
+        {label:'Classe', render:r=>esc(r.Classe)},
+        {label:'Solde', render:r=>money(r.Solde)}
+      ], rows)}
+    </div>`;
+  }
+  else if(type==='absences'){
+    if(!Store.data.absences.length){ toast('Aucune absence','error'); return; }
+    const rows = [...Store.data.absences].map(a=>{
+      const s=Service.student(a.studentId);
+      return {Date:toFR(a.date), Élève:s?.lastName+' '+s?.firstName, Type:a.type, Motif:a.motif, Justifié:a.justified?'Oui':'Non'};
+    });
+    exportExcel(rows, 'rapport_absences');
+    out.innerHTML = '<div class="empty">Rapport exporté ✅</div>';
+  }
+  else if(type==='results'){
+    const rows=[];
+    Store.data.classes.forEach(cl=>{
+      const ranking = Service.classRanking(cl.id);
+      ranking.forEach(r=>{
+        rows.push({Classe:cl.name, Matricule:r.student.matricule,
+          Élève:r.student.lastName+' '+r.student.firstName,
+          Moyenne:r.avg, Rang:r.rank});
+      });
+    });
+    if(!rows.length){ toast('Aucun résultat disponible','error'); return; }
+    exportExcel(rows, 'rapport_resultats');
+    out.innerHTML = '<div class="empty">Rapport exporté ✅</div>';
+  }
+}
+
+/* ============================================================
+   USERS
+   ============================================================ */
+function ViewUsers(){
+  if(!Auth.can('users') && Auth.current.role!=='admin' && Auth.current.role!=='directeur'){
+    $('#content').innerHTML = '<div class="empty">Accès refusé</div>'; return;
+  }
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Utilisateurs & Accès</h2>
+        ${Auth.can('users')?'<button class="btn btn-primary" id="u-add">+ Nouvel utilisateur</button>':''}
+      </div>
+      <div id="u-table"></div>
+    </div>`;
+  const render = ()=>{
+    $('#u-table').innerHTML = dataTable([
+      {label:'Utilisateur', render:u=>esc(u.username)},
+      {label:'Nom', render:u=>esc(u.name)},
+      {label:'Rôle', render:u=>`<span class="badge badge-info">${esc(u.role)}</span>`},
+      {label:'Actions', render:u=>actionButtons(u, {onEdit: Auth.can('users'), onDelete: Auth.can('users')})}
+    ], Store.data.users);
+    $$('#u-table [data-edit]').forEach(b=>b.onclick=()=>editUser(b.dataset.edit));
+    $$('#u-table [data-del]').forEach(b=>b.onclick=()=>{
+      if(Store.data.users.length<=1){ toast('Impossible de supprimer le dernier utilisateur','error'); return; }
+      if(confirm('Supprimer cet utilisateur ?')){
+        Store.data.users = Store.data.users.filter(u=>u.id!==b.dataset.del);
+        Store.save(); toast('Supprimé'); render();
+      }
+    });
+  };
+  if(Auth.can('users')) $('#u-add').onclick = ()=>editUser(null);
+  render();
+}
+
+function editUser(id){
+  const u = id? Store.data.users.find(x=>x.id===id) : null;
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Nom d'utilisateur</label><input id="uf-user" value="${esc(u?.username||'')}"></div>
+      <div class="form-group"><label>Mot de passe</label><input type="text" id="uf-pass" value="${esc(u?.password||'')}"></div>
+      <div class="form-group"><label>Nom complet</label><input id="uf-name" value="${esc(u?.name||'')}"></div>
+      <div class="form-group"><label>Rôle</label><select id="uf-role">
+        <option value="admin" ${u?.role==='admin'?'selected':''}>Administrateur</option>
+        <option value="directeur" ${u?.role==='directeur'?'selected':''}>Directeur</option>
+        <option value="secretaire" ${u?.role==='secretaire'?'selected':''}>Secrétaire</option>
+        <option value="comptable" ${u?.role==='comptable'?'selected':''}>Comptable</option>
+        <option value="enseignant" ${u?.role==='enseignant'?'selected':''}>Enseignant</option>
+      </select></div>
+    </div>`;
+  Modal.open({
+    title: u?'Modifier l\'utilisateur':'Nouvel utilisateur', body,
+    onSave:(ov)=>{
+      const username=ov.querySelector('#uf-user').value.trim();
+      const pass=ov.querySelector('#uf-pass').value.trim();
+      if(!username||!pass){ toast('Champs obligatoires','error'); return false; }
+      if(Store.data.users.find(x=>x.username===username && x.id!==(u?.id))){ toast('Nom d\'utilisateur déjà utilisé','error'); return false; }
+      const data = {username,password:pass,name:ov.querySelector('#uf-name').value,role:ov.querySelector('#uf-role').value};
+      if(u) Object.assign(u,data);
+      else Store.data.users.push({id:uid('u_'),...data});
+      Store.save(); toast(u?'Utilisateur modifié':'Utilisateur créé'); Router.go('users');
+    }
+  });
+}
+
+/* ============================================================
+   SETTINGS — avec devise custom, liens, sauvegarde, danger zone
+   ============================================================ */
+function ViewSettings(){
+  const s = Store.data.settings;
+  const currencies = ['FCFA','EUR','USD','GBP','MAD','DZD','TND','CAD','CHF', ...(s.customCurrencies||[])];
+  const c = $('#content');
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h2>Paramètres de l'établissement</h2></div>
+      <div style="padding:22px">
+        <div class="form-grid">
+          <div class="form-group full"><label>Nom de l'école</label><input id="st-name" value="${esc(s.name)}" placeholder="Saisissez le nom"></div>
+          <div class="form-group full"><label>Adresse</label><input id="st-address" value="${esc(s.address)}" placeholder="Saisissez l'adresse"></div>
+          <div class="form-group"><label>Téléphone</label><input id="st-phone" value="${esc(s.phone)}"></div>
+          <div class="form-group"><label>Email</label><input id="st-email" value="${esc(s.email)}"></div>
+          <div class="form-group"><label>Directeur</label><input id="st-director" value="${esc(s.director)}"></div>
+          <div class="form-group"><label>Année scolaire active</label><input id="st-year" value="${esc(s.activeYear)}" placeholder="2024-2025"></div>
+          <div class="form-group"><label>Devise</label>
+            <select id="st-currency">
+              <option value="" ${!s.currency?'selected':''}>— Choisir —</option>
+              ${currencies.map(cu=>`<option value="${esc(cu)}" ${s.currency===cu?'selected':''}>${esc(cu)}</option>`).join('')}
+              <option value="__custom__">+ Autre devise...</option>
+            </select>
+          </div>
+          <div class="form-group" id="custom-currency-wrap" style="display:${currencies.includes(s.currency) && s.currency?'none':''}">
+            <label>Devise personnalisée</label>
+            <input id="st-currency-custom" value="${esc(s.currency && !currencies.includes(s.currency) ? s.currency : '')}" placeholder="Ex: XOF, ¥, ₹...">
+          </div>
+          <div class="form-group"><label>Barème de notation</label><input type="number" id="st-scale" value="${s.gradeScale||20}"></div>
+          <div class="form-group full"><label>Périodes (séparées par virgule)</label><input id="st-periods" value="${esc(s.periods.join(', '))}"></div>
+        </div>
+        <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="st-save">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><h2>Liens utiles</h2></div>
+      <div style="padding:18px">
+        <a href="https://www.youtube.com/@informatique_facile?sub_confirmation=1" target="_blank" rel="noopener" class="link-card">
+          ${icon('reports',20)}
+          <div>
+            <strong>Chaîne YouTube — Informatique Facile</strong>
+            <div style="font-size:12px;color:var(--muted)">Tutoriels et formations</div>
+          </div>
+        </a>
+        <a href="https://excelelites.com/" target="_blank" rel="noopener" class="link-card">
+          ${icon('settings',20)}
+          <div>
+            <strong>Excel Elites</strong>
+            <div style="font-size:12px;color:var(--muted)">Ressources & formations Excel</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><h2>Sauvegarde & Restauration</h2></div>
+      <div style="padding:18px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-success" id="bk-save">Sauvegarder (JSON)</button>
+        <button class="btn btn-warning" id="bk-restore">Restaurer</button>
+        <input type="file" id="bk-file" accept="application/json" style="display:none">
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><h2>Zone de danger</h2></div>
+      <div style="padding:18px">
+        <div class="danger-zone">
+          <h3>⚠ Suppression totale</h3>
+          <p>Cette action supprime définitivement toutes les données (élèves, enseignants, classes, notes, paiements, absences, utilisateurs, paramètres). Elle est irréversible.</p>
+          <button class="btn btn-danger" id="danger-clear">Supprimer toutes les données</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  $('#st-currency').onchange = (e)=>{
+    const wrap = $('#custom-currency-wrap');
+    wrap.style.display = e.target.value==='__custom__' ? '' : 'none';
+  };
+
+  $('#st-save').onclick = ()=>{
+    let currency = $('#st-currency').value;
+    if(currency==='__custom__') currency = $('#st-currency-custom').value.trim();
+    if(currency==='__custom__') currency='';
+    if(currency && !currencies.includes(currency)){
+      s.customCurrencies = [...(s.customCurrencies||[]), currency];
+    }
+    s.name = $('#st-name').value;
+    s.address = $('#st-address').value;
+    s.phone = $('#st-phone').value;
+    s.email = $('#st-email').value;
+    s.director = $('#st-director').value;
+    s.activeYear = $('#st-year').value;
+    s.currency = currency;
+    s.gradeScale = +$('#st-scale').value || 20;
+    const periods = $('#st-periods').value.split(',').map(x=>x.trim()).filter(Boolean);
+    if(periods.length) s.periods = periods;
+    Store.save(); toast('Paramètres enregistrés');
+  };
+
+  $('#bk-save').onclick = ()=>{
+    const json = Store.export();
+    const blob = new Blob([json], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sauvegarde_ecole_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Sauvegarde téléchargée');
+  };
+
+  $('#bk-restore').onclick = ()=>{
+    $('#bk-file').click();
+  };
+
+  $('#bk-file').onchange = (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      try{
+        if(!confirm('Restaurer cette sauvegarde va remplacer toutes les données actuelles. Continuer ?')) return;
+        Store.import(ev.target.result);
+        toast('Sauvegarde restaurée — rechargement...');
+        setTimeout(()=>location.reload(), 800);
+      }catch(err){
+        toast('Fichier invalide : '+err.message,'error');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  $('#danger-clear').onclick = ()=>{
+    if(!confirm('⚠ ATTENTION ⚠\n\nCette action va SUPPRIMER DÉFINITIVEMENT toutes les données de l\'application.\n\nContinuer ?')) return;
+    if(!confirm('Dernière confirmation : voulez-vous vraiment tout supprimer ?')) return;
+    Store.clearAll();
+    toast('Toutes les données ont été supprimées');
+    setTimeout(()=>location.reload(), 800);
+  };
+}
+
+/* ============================================================
+   EXPORTS
+   ============================================================ */
+function exportExcel(rows, filename){
+  if(!rows.length){ toast('Aucune donnée à exporter','error'); return; }
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Données');
+  XLSX.writeFile(wb, `${filename}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('Export Excel réussi');
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function initApp(){
+  Store.load();
+  if(Auth.restore()){
+    showApp();
+  } else {
+    showLogin();
+  }
+}
+
+function showLogin(){
+  $('#login-screen').style.display='flex';
+  $('#app').classList.remove('active');
+}
+
+function showApp(){
+  $('#login-screen').style.display='none';
+  $('#app').classList.add('active');
+  const u = Auth.current;
+  $('#user-avatar').textContent = (u.name||'U')[0].toUpperCase();
+  $('#user-name').textContent = u.name;
+  $('#user-role').textContent = {admin:'Administrateur',directeur:'Directeur',secretaire:'Secrétaire',comptable:'Comptable',enseignant:'Enseignant'}[u.role]||u.role;
+  renderNav();
+  Router.go('dashboard');
+}
+
+$('#login-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const user = $('#login-user').value.trim();
+  const pass = $('#login-pass').value;
+  if(Auth.login(user,pass)){
+    toast('Bienvenue '+Auth.current.name);
+    showApp();
+  } else {
+    toast('Identifiants incorrects','error');
+  }
+});
+
+$('#logout-btn').onclick = ()=>{ Auth.logout(); showLogin(); toast('Déconnecté'); };
+
+$('#theme-toggle').onclick = ()=>{
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('GEP_THEME', next);
+};
+const savedTheme = localStorage.getItem('GEP_THEME');
+if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+
+$('#hamburger').onclick = ()=> $('#sidebar').classList.toggle('open');
+
+document.addEventListener('click', e=>{
+  const sb = $('#sidebar');
+  const hb = $('#hamburger');
+  if(window.innerWidth<=900 && sb.classList.contains('open') && !sb.contains(e.target) && !hb.contains(e.target)){
+    sb.classList.remove('open');
+  }
+});
+
+initApp();
+</script>
+</body>
+</html>
